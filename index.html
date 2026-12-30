@@ -40,6 +40,7 @@
         .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; font-family: inherit; }
         .form-group textarea { min-height: 120px; resize: vertical; font-family: monospace; font-size: 12px; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
         .info-box { padding: 12px; border-radius: 6px; margin-bottom: 15px; }
         .info-success { background: #d4edda; color: #155724; }
         .info-warning { background: #fff3cd; color: #856404; }
@@ -58,8 +59,9 @@
         .no-data { text-align: center; color: #999; padding: 40px; }
         .badge { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; background: #e9ecef; margin-left: 5px; }
         .preview-frame { width: 100%; height: 65vh; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+        .section-title { margin: 18px 0 8px; font-size: 15px; font-weight: bold; color: #444; border-bottom: 2px solid #eee; padding-bottom: 4px; }
         @media (max-width: 600px) {
-            .grid-2 { grid-template-columns: 1fr; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
             .modal-content { padding: 15px; }
         }
     </style>
@@ -110,8 +112,8 @@
 <div id="uvozModal" class="modal">
     <div class="modal-content">
         <div class="modal-header"><h2>📥 Uvoz radnika iz Excela</h2><button onclick="closeModal('uvozModal')" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button></div>
-        <div class="info-box info-info">💡 Označi redove u Excelu (Ctrl+C), pa zalijepi ovdje (Ctrl+V).</div>
-        <div class="form-group"><textarea id="uvozTekst" style="min-height:200px;" placeholder="Zalijepi ovdje..."></textarea></div>
+        <div class="info-box info-info">💡 Označi redove u Excelu (Ctrl+C), pa zalijepi ovdje (Ctrl+V). Podržava kratki format i kompletan viza format (supružnik, djeca, telefon).</div>
+        <div class="form-group"><textarea id="uvozTekst" style="min-height:220px;" placeholder="Zalijepi ovdje..."></textarea></div>
         <button onclick="parsirajUvoz()" class="btn btn-primary" style="width:100%;padding:12px;">🔍 Prepoznaj radnike</button>
         <div id="uvozPreview" style="margin-top:15px;"></div>
     </div>
@@ -148,11 +150,13 @@
             <div class="form-group"><label>Datum rođenja:</label><input type="text" id="radDatumRodjenja" placeholder="12.01.1980"></div>
             <div class="form-group"><label>Mjesto rođenja:</label><input type="text" id="radMjestoRodjenja"></div>
             <div class="form-group"><label>Državljanstvo:</label><input type="text" id="radDrzavljanstvo" placeholder="Egypt"></div>
+            <div class="form-group"><label>Originalno državljanstvo:</label><input type="text" id="radOrigDrz" placeholder="Egypt"></div>
             <div class="form-group"><label>Broj pasoša:</label><input type="text" id="radPasos"></div>
             <div class="form-group"><label>Mjesto izdavanja pasoša:</label><input type="text" id="radMjestoIzdavanja"></div>
             <div class="form-group"><label>Datum izdavanja pasoša:</label><input type="text" id="radDatumIzdavanja" placeholder="17.01.2024"></div>
             <div class="form-group"><label>Datum važenja pasoša:</label><input type="text" id="radDatumVazenja" placeholder="16.01.2031"></div>
             <div class="form-group"><label>Adresa:</label><input type="text" id="radAdresa"></div>
+            <div class="form-group"><label>Telefon:</label><input type="text" id="radTelefon"></div>
             <div class="form-group"><label>Zanimanje:</label><input type="text" id="radZanimanje" placeholder="COOK"></div>
             <div class="form-group"><label>Kontakt osoba u CG:</label><input type="text" id="radKontakt"></div>
             <div class="form-group"><label>Radno mjesto:</label><input type="text" id="radRadnoMjesto" placeholder="Sunset Hotel Bar City"></div>
@@ -163,6 +167,20 @@
             <div class="form-group"><label>Pol (M/Ž):</label><select id="radPol"><option value="M">Muški</option><option value="Ž">Ženski</option></select></div>
             <div class="form-group"><label>Bračno stanje:</label><select id="radBracno"><option value="Single">Neoženjen/neudata</option><option value="Married">Oženjen/udata</option><option value="Divorced">Razveden(a)</option><option value="Widow">Udovac(a)</option></select></div>
         </div>
+        <div class="form-group"><label>Radno iskustvo:</label><textarea id="radIskustvo" style="min-height:60px;"></textarea></div>
+
+        <div class="section-title">👤 Supružnik (ako je oženjen/udata)</div>
+        <div class="grid-3">
+            <div class="form-group"><label>Ime supružnika:</label><input type="text" id="radSupIme"></div>
+            <div class="form-group"><label>Prezime supružnika:</label><input type="text" id="radSupPrezime"></div>
+            <div class="form-group"><label>Prezime pri rođenju:</label><input type="text" id="radSupPrezimeRodj"></div>
+            <div class="form-group"><label>Datum rođenja:</label><input type="text" id="radSupDatumRodj" placeholder="13.04.1998"></div>
+            <div class="form-group"><label>Mjesto rođenja:</label><input type="text" id="radSupMjestoRodj"></div>
+        </div>
+
+        <div class="section-title">👶 Djeca (jedno dijete po redu: Ime | DD.MM.YYYY | Mjesto)</div>
+        <div class="form-group"><textarea id="radDjeca" style="min-height:80px;" placeholder="MOHAMED ALI | 23.08.2015 | Qena&#10;MOOAZ ALI | 21.11.2017 | Qena"></textarea></div>
+
         <div class="form-group">
             <label>Slika pasoša (ili lične karte):</label>
             <input type="file" id="radSlikaPasoša" accept="image/*" onchange="previewPasoš(event)">
@@ -261,8 +279,7 @@ async function uploadPasoš(file, radnikId) {
     const fallbackDataUrl = await kompresujSliku(file, 1200, 0.82);
     if (!supabaseClient) return fallbackDataUrl;
     try {
-        const fileExt = 'jpg';
-        const fileName = `${radnikId}_${Date.now()}.${fileExt}`;
+        const fileName = `${radnikId}_${Date.now()}.jpg`;
         const blob = await (await fetch(fallbackDataUrl)).blob();
         const { error: uploadError } = await supabaseClient.storage.from('pasosi').upload(fileName, blob, { contentType: 'image/jpeg' });
         if (uploadError) throw uploadError;
@@ -346,7 +363,7 @@ function renderRadnici() {
                     ${r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 5px; border: 1px solid #ddd;">` : `<div style="width: 40px; height: 40px; background: #eee; border-radius: 5px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#999;">Nema</div>`}
                     <div>
                         <strong>${r.ime || ''} ${r.prezime || ''}</strong>
-                        <small>Pasoš: ${r.pasos || '-'} | ${r.zanimanje || '-'} | ${r.mjesto_rodenja || '-'}</small>
+                        <small>Pasoš: ${r.pasos || '-'} | ${r.zanimanje || '-'} | ${r.mjesto_rodenja || '-'}${r.djeca && r.djeca.length ? ' | 👶 ' + r.djeca.length : ''}</small>
                         ${imaDok ? '<span class="badge" style="background:#d4edda;color:#155724;">✅ Ima dokumente</span>' : '<span class="badge" style="background:#fff3cd;color:#856404;">⚠️ Nema dokumenata</span>'}
                     </div>
                 </div>
@@ -423,7 +440,7 @@ async function obrisiObjekt(id) {
     await saveToCloud(); renderMain(); toast('🗑 Obrisano');
 }
 
-// ==================== UVOZ (TAČAN ZA TVOJ EXCEL FORMAT) ====================
+// ==================== PAMETNI UVOZ (OBA FORMATA) ====================
 function showUvoz() {
     document.getElementById('uvozTekst').value = '';
     document.getElementById('uvozPreview').innerHTML = '';
@@ -431,53 +448,217 @@ function showUvoz() {
     showModal('uvozModal');
 }
 
+function normalizujDatum(v) {
+    if (!v) return '';
+    let s = String(v).trim().replace(/[^\d\/\-\.]/g, '');
+    if (!s) return String(v).trim();
+    let parts = s.split(/[\/\-\.]+/).filter(x => x !== '');
+    if (parts.length === 3) {
+        let d = parts[0].padStart(2, '0');
+        let m = parts[1].padStart(2, '0');
+        let y = parts[2];
+        if (y.length === 2) y = '20' + y;
+        return `${d}.${m}.${y}`;
+    }
+    return String(v).trim();
+}
+
+function ocistiTelefon(v) {
+    if (!v) return '';
+    let s = String(v).trim();
+    if (/^\d+(\.\d+)?E\+\d+$/i.test(s)) {
+        try { return Number(s).toLocaleString('fullwide', { useGrouping: false }); } catch(e) {}
+    }
+    return s;
+}
+
 function parsirajUvoz() {
     const tekst = document.getElementById('uvozTekst').value.trim();
     if (!tekst) { toast('Zalijepi tekst!', true); return; }
+
     const linije = tekst.split(/\r?\n/);
     const radnici = [];
     let trenutni = null;
 
+    function uzmiVrijednost(dijelovi) {
+        for (let i = 1; i < dijelovi.length; i++) {
+            if (dijelovi[i] && dijelovi[i].trim() !== '') return dijelovi[i].trim();
+        }
+        return '';
+    }
+
+    function uzmiSveVrijednosti(dijelovi) {
+        return dijelovi.slice(1).map(x => (x || '').trim()).filter(x => x !== '');
+    }
+
+    function finalizujRadnika(r) {
+        if (!r) return;
+        // Sastavi djecu iz privremenih nizova
+        if (r._djeca_imena || r._djeca_datumi || r._djeca_mjesta) {
+            const imena = r._djeca_imena || [];
+            const datumi = r._djeca_datumi || [];
+            const mjesta = r._djeca_mjesta || [];
+            const maxLen = Math.max(imena.length, datumi.length, mjesta.length);
+            const djeca = [];
+            for (let i = 0; i < maxLen; i++) {
+                if (imena[i] || datumi[i] || mjesta[i]) {
+                    djeca.push({
+                        ime: imena[i] || '',
+                        datum_rodenja: datumi[i] || '',
+                        mjesto_rodenja: mjesta[i] || ''
+                    });
+                }
+            }
+            if (djeca.length) r.djeca = djeca;
+            delete r._djeca_imena;
+            delete r._djeca_datumi;
+            delete r._djeca_mjesta;
+        }
+        // Ako ime sadrži prezime na kraju, skini ga
+        if (r.ime && r.prezime) {
+            const imeParts = r.ime.trim().split(/\s+/);
+            const prezParts = r.prezime.trim().split(/\s+/);
+            if (imeParts.length > prezParts.length && imeParts.slice(-prezParts.length).join(' ').toUpperCase() === prezParts.join(' ').toUpperCase()) {
+                r.ime = imeParts.slice(0, -prezParts.length).join(' ');
+            }
+        }
+        // Ako nema prezime, uzmi zadnju riječ imena
+        if (!r.prezime && r.ime && r.ime.trim().split(/\s+/).length > 1) {
+            const parts = r.ime.trim().split(/\s+/);
+            r.prezime = parts.pop();
+            r.ime = parts.join(' ');
+        }
+        // Supružnik - skini prezime sa kraja imena ako je duplo
+        if (r.supruznik_ime && r.supruznik_prezime) {
+            const sp = r.supruznik_ime.trim().split(/\s+/);
+            const szp = r.supruznik_prezime.trim().split(/\s+/);
+            if (sp.length > szp.length && sp.slice(-szp.length).join(' ').toUpperCase() === szp.join(' ').toUpperCase()) {
+                r.supruznik_ime = sp.slice(0, -szp.length).join(' ');
+            }
+        }
+        // Bračno stanje
+        if (r.supruznik_ime || r.supruznik_prezime) r.bracno = 'Married';
+        else if (!r.bracno) r.bracno = 'Single';
+        // Default državljanstvo
+        if (!r.drzavljanstvo) r.drzavljanstvo = 'EGYPTIAN';
+        if (!r.originalno_drzavljanstvo && r.drzavljanstvo) r.originalno_drzavljanstvo = r.drzavljanstvo;
+        if (!r.ime) r.ime = 'Nepoznato';
+        if (!r.prezime) r.prezime = 'Nepoznato';
+        if (!r.pol) r.pol = 'M';
+    }
+
     linije.forEach(linija => {
         if (!linija.trim()) return;
-        let dijelovi = linija.split('\t').map(x => x.trim());
-        let kljuc = (dijelovi[0] || '').toLowerCase().replace(/:/g, '').trim();
-        let vrijednost = (dijelovi[1] || '').trim();
-
+        const cols = linija.split('\t').map(x => (x || '').trim());
+        const kljuc = (cols[0] || '').toLowerCase().replace(/[\(\):\.,\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
         if (!kljuc) return;
 
-        if (kljuc === 'surname') {
-            if (trenutni && (trenutni.ime || trenutni.prezime)) radnici.push(trenutni);
-            trenutni = { prezime: vrijednost };
+        // Preskoči header redove
+        if (kljuc === 'applicant' || kljuc.startsWith('child') || kljuc.startsWith('1 child')) return;
+
+        const vrijednost = uzmiVrijednost(cols);
+        const sveVrijednosti = uzmiSveVrijednosti(cols);
+
+        // --- Detekcija novog radnika ---
+        const jeName = /^(name|ime)(\s|$)/.test(kljuc) &&
+                       !kljuc.includes('father') &&
+                       !kljuc.includes('mother') &&
+                       !kljuc.includes('spouse') &&
+                       !kljuc.includes('company') &&
+                       !kljuc.includes('employer');
+
+        const jeSurname = kljuc.includes('surname') &&
+                          !kljuc.includes('spouse') &&
+                          !kljuc.includes('spuoses') &&
+                          !kljuc.includes('spuses');
+
+        if (jeName) {
+            // Ako već postoji radnik sa imenom -> novi radnik
+            if (trenutni && (trenutni.ime || (trenutni.prezime && trenutni.pasos))) {
+                finalizujRadnika(trenutni);
+                radnici.push(trenutni);
+                trenutni = {};
+            }
+            if (!trenutni) trenutni = {};
+            trenutni.ime = vrijednost;
+            if (sveVrijednosti.length > 1) {
+                const extra = sveVrijednosti.slice(1).join(' ').trim();
+                if (extra && !trenutni.zanimanje) trenutni.zanimanje = extra;
+            }
+            return;
+        }
+
+        if (jeSurname) {
+            // Ako je već popunjen i ima pasoš -> novi radnik (viza format)
+            if (trenutni && trenutni.prezime && (trenutni.ime || trenutni.pasos)) {
+                finalizujRadnika(trenutni);
+                radnici.push(trenutni);
+                trenutni = {};
+            }
+            if (!trenutni) trenutni = {};
+            trenutni.prezime = vrijednost;
             return;
         }
 
         if (!trenutni) trenutni = {};
 
-        if (kljuc === 'name' || kljuc === 'ime') trenutni.ime = vrijednost;
-        else if (kljuc.includes('name of father')) trenutni.roditelji = vrijednost;
-        else if (kljuc.includes('name: mother') || (kljuc.includes('name') && kljuc.includes('mother'))) {
+        // --- Mapiranje polja ---
+        if (kljuc.includes('job') || kljuc.includes('position') || kljuc.includes('occupation') || kljuc.includes('zanimanje')) {
+            if (vrijednost && !trenutni.zanimanje) trenutni.zanimanje = vrijednost;
+        } else if (kljuc.includes('place of birth') || kljuc.includes('place and country of birth')) {
+            trenutni.mjesto_rodenja = vrijednost;
+        } else if (kljuc.includes('addr') || kljuc.includes('adresa') || kljuc.includes('your adress')) {
+            trenutni.adresa = vrijednost;
+        } else if (kljuc.includes('practical experience') || kljuc.includes('working outside')) {
+            const isk = sveVrijednosti.join(' | ');
+            if (isk) trenutni.iskustvo = isk;
+        } else if (kljuc.includes('place of passport issuance') || kljuc.includes('passport issuing') || kljuc.includes('place of passport')) {
+            trenutni.mjesto_izdavanja = vrijednost;
+        } else if (kljuc.includes('passport number') || kljuc.includes('no of passport') || kljuc.includes('passport no')) {
+            trenutni.pasos = vrijednost.replace(/\s+/g, '');
+        } else if (kljuc.includes('contact person') || kljuc.includes('kontakt osoba')) {
+            trenutni.kontakt_osoba = vrijednost;
+        } else if (kljuc.includes('nominated workplace') || kljuc.includes('workplace') || kljuc.includes('radno mjesto')) {
+            trenutni.radno_mjesto = vrijednost;
+        } else if (kljuc.includes('name of father') || kljuc.includes('father')) {
+            trenutni.roditelji = vrijednost;
+        } else if (kljuc.includes('mother')) {
             trenutni.roditelji = (trenutni.roditelji ? trenutni.roditelji + ' / ' : '') + vrijednost;
+        } else if (kljuc.includes('date of birth') && !kljuc.includes('spouse') && !kljuc.includes('spuses') && !kljuc.includes('children')) {
+            trenutni.datum_rodenja = normalizujDatum(vrijednost);
+        } else if (kljuc.includes('current nationality')) {
+            trenutni.drzavljanstvo = vrijednost;
+        } else if (kljuc.includes('original nationality')) {
+            trenutni.originalno_drzavljanstvo = vrijednost;
+        } else if (kljuc.includes('date of issue')) {
+            trenutni.datum_izdavanja = normalizujDatum(vrijednost);
+        } else if (kljuc.includes('passport expiry') || kljuc.includes('valid until')) {
+            trenutni.datum_vazenja = normalizujDatum(vrijednost);
+        } else if (kljuc.includes('spuoses first name') || kljuc.includes('spuses first name') || kljuc.includes('spouses first name')) {
+            trenutni.supruznik_ime = vrijednost;
+        } else if (kljuc.includes('surname spuoses') || kljuc.includes('surname spuses') || kljuc.includes('spouses family name') || kljuc.includes('spouses surname')) {
+            if (vrijednost) trenutni.supruznik_prezime = vrijednost;
+        } else if (kljuc.includes('spuoses family name at birth') || kljuc.includes('spuses family name at birth') || kljuc.includes('family name at birth')) {
+            trenutni.supruznik_prezime_rodenja = vrijednost;
+        } else if (kljuc.includes('spuses date of birth') || kljuc.includes('spouse') && kljuc.includes('date of birth')) {
+            trenutni.supruznik_datum_rodenja = normalizujDatum(vrijednost);
+        } else if (kljuc.includes('spouses place of birth') || kljuc.includes('spouse place of birth')) {
+            trenutni.supruznik_mjesto_rodenja = vrijednost;
+        } else if (kljuc.includes('clidren') && (kljuc.includes('full name') || kljuc.includes('name'))) {
+            trenutni._djeca_imena = sveVrijednosti;
+        } else if (kljuc.includes('clidren') && kljuc.includes('date of birth')) {
+            trenutni._djeca_datumi = sveVrijednosti.map(d => normalizujDatum(d));
+        } else if (kljuc.includes('clidren') && kljuc.includes('place of birth')) {
+            trenutni._djeca_mjesta = sveVrijednosti;
+        } else if (kljuc.includes('phone number')) {
+            trenutni.telefon = ocistiTelefon(vrijednost);
         }
-        else if (kljuc.includes('date of birth') && !kljuc.includes('spouse') && !kljuc.includes('children')) trenutni.datum_rodenja = vrijednost;
-        else if (kljuc.includes('place and country of birth')) trenutni.mjesto_rodenja = vrijednost;
-        else if (kljuc.includes('current nationality')) trenutni.drzavljanstvo = vrijednost;
-        else if (kljuc.includes('no of passport') || kljuc.includes('broj pasoša')) trenutni.pasos = vrijednost;
-        else if (kljuc.includes('passport issuing') || kljuc.includes('place of passport')) trenutni.mjesto_izdavanja = vrijednost;
-        else if (kljuc.includes('date of issue')) trenutni.datum_izdavanja = vrijednost;
-        else if (kljuc.includes('passport expiry')) trenutni.datum_vazenja = vrijednost;
-        else if (kljuc.includes('your adress') || kljuc.includes('address')) trenutni.adresa = vrijednost;
-        else if (kljuc.includes('phone number')) trenutni.kontakt_osoba = vrijednost;
-        else if (kljuc.includes('working outside')) trenutni.zanimanje = vrijednost;
     });
 
-    if (trenutni && (trenutni.ime || trenutni.prezime)) radnici.push(trenutni);
-
-    radnici.forEach(r => {
-        if (!r.drzavljanstvo) r.drzavljanstvo = 'EGYPTIAN';
-        if (!r.ime) r.ime = 'Nepoznato';
-        if (!r.prezime) r.prezime = 'Nepoznato';
-    });
+    if (trenutni && (trenutni.ime || trenutni.prezime || trenutni.pasos)) {
+        finalizujRadnika(trenutni);
+        radnici.push(trenutni);
+    }
 
     trenutniUvoz = radnici;
 
@@ -486,11 +667,28 @@ function parsirajUvoz() {
         return;
     }
 
-    let html = `<div class="info-box info-success">✅ Prepoznato <strong>${radnici.length}</strong> radnika:</div><table><thead><tr><th>Ime</th><th>Prezime</th><th>Pasoš</th></tr></thead><tbody>`;
+    let html = `<div class="info-box info-success">✅ Prepoznato <strong>${radnici.length}</strong> radnika:</div>
+    <div style="overflow-x:auto;">
+    <table><thead><tr><th>Ime</th><th>Prezime</th><th>Pasoš</th><th>Rođen</th><th>Zanimanje</th><th>Supružnik</th><th>Djeca</th><th>Telefon</th></tr></thead><tbody>`;
     radnici.forEach(r => {
-        html += `<tr><td>${r.ime || '-'}</td><td>${r.prezime || '-'}</td><td>${r.pasos || '-'}</td></tr>`;
+        const sup = r.supruznik_ime ? `${r.supruznik_ime} ${r.supruznik_prezime || ''}`.trim() : '-';
+        const dj = r.djeca && r.djeca.length ? r.djeca.map(d => d.ime).join(', ') : '-';
+        html += `<tr>
+            <td>${r.ime || '-'}</td>
+            <td>${r.prezime || '-'}</td>
+            <td>${r.pasos || '-'}</td>
+            <td>${r.datum_rodenja || '-'}</td>
+            <td>${r.zanimanje || '-'}</td>
+            <td>${sup}</td>
+            <td>${dj}</td>
+            <td>${r.telefon || r.kontakt_osoba || '-'}</td>
+        </tr>`;
     });
-    html += `</tbody></table><button onclick="potvrdiUvoz()" class="btn btn-success" style="width: 100%; padding: 12px; margin-top: 15px;">✅ Dodaj ${radnici.length} radnika</button>`;
+    html += `</tbody></table></div>
+    <div class="info-box info-warning" style="margin-top:12px;">
+        ⚠️ Polja koja nisu bila u Excel-u (npr. plata, ugovor od/do) ostaće prazna — dopuni ih ručno kroz ✏️.
+    </div>
+    <button onclick="potvrdiUvoz()" class="btn btn-success" style="width: 100%; padding: 12px; margin-top: 15px;">✅ Dodaj ${radnici.length} radnika</button>`;
     document.getElementById('uvozPreview').innerHTML = html;
 }
 
@@ -500,16 +698,36 @@ async function potvrdiUvoz() {
     if (!o.radnici) o.radnici = [];
     let dodano = 0;
     trenutniUvoz.forEach(r => {
-        const postoji = o.radnici.find(x => x.pasos === r.pasos && r.pasos);
+        let postoji = false;
+        if (r.pasos) postoji = o.radnici.some(x => x.pasos === r.pasos);
+        if (!postoji) postoji = o.radnici.some(x => (x.ime || '').toUpperCase() === (r.ime || '').toUpperCase() && (x.prezime || '').toUpperCase() === (r.prezime || '').toUpperCase());
         if (!postoji) { o.radnici.push(r); dodano++; }
     });
     await saveToCloud(); closeModal('uvozModal'); renderMain(); toast(`✅ Dodano ${dodano} radnika`);
 }
 
 // ==================== RADNIK CRUD ====================
+function serijalizujDjecu(djeca) {
+    if (!djeca || !djeca.length) return '';
+    return djeca.map(d => `${d.ime || ''} | ${d.datum_rodenja || ''} | ${d.mjesto_rodenja || ''}`.trim()).join('\n');
+}
+
+function parsirajDjecaTekst(tekst) {
+    if (!tekst || !tekst.trim()) return [];
+    return tekst.split(/\r?\n/).map(linija => {
+        if (!linija.trim()) return null;
+        const dijelovi = linija.split('|').map(x => x.trim());
+        return {
+            ime: dijelovi[0] || '',
+            datum_rodenja: dijelovi[1] ? normalizujDatum(dijelovi[1]) : '',
+            mjesto_rodenja: dijelovi[2] || ''
+        };
+    }).filter(Boolean);
+}
+
 function dodajRadnikaRucno() {
     editingRadnikIndex = null;
-    ['Ime','Prezime','DatumRodjenja','MjestoRodjenja','Pasos','MjestoIzdavanja','DatumIzdavanja','DatumVazenja','Adresa','Zanimanje','Kontakt','RadnoMjesto','UgovorOd','UgovorDo','Plata','Roditelji'].forEach(k => { document.getElementById('rad' + k).value = ''; });
+    ['Ime','Prezime','DatumRodjenja','MjestoRodjenja','Pasos','MjestoIzdavanja','DatumIzdavanja','DatumVazenja','Adresa','Telefon','Zanimanje','Kontakt','RadnoMjesto','UgovorOd','UgovorDo','Plata','Roditelji','OrigDrz','Iskustvo','SupIme','SupPrezime','SupPrezimeRodj','SupDatumRodj','SupMjestoRodj','Djeca'].forEach(k => { const el = document.getElementById('rad' + k); if (el) el.value = ''; });
     document.getElementById('radDrzavljanstvo').value = 'Egypt';
     document.getElementById('radPol').value = 'M';
     document.getElementById('radBracno').value = 'Single';
@@ -527,11 +745,13 @@ function urediRadnika(idx) {
     document.getElementById('radDatumRodjenja').value = r.datum_rodenja || '';
     document.getElementById('radMjestoRodjenja').value = r.mjesto_rodenja || '';
     document.getElementById('radDrzavljanstvo').value = r.drzavljanstvo || 'Egypt';
+    document.getElementById('radOrigDrz').value = r.originalno_drzavljanstvo || '';
     document.getElementById('radPasos').value = r.pasos || '';
     document.getElementById('radMjestoIzdavanja').value = r.mjesto_izdavanja || '';
     document.getElementById('radDatumIzdavanja').value = r.datum_izdavanja || '';
     document.getElementById('radDatumVazenja').value = r.datum_vazenja || '';
     document.getElementById('radAdresa').value = r.adresa || '';
+    document.getElementById('radTelefon').value = r.telefon || '';
     document.getElementById('radZanimanje').value = r.zanimanje || '';
     document.getElementById('radKontakt').value = r.kontakt_osoba || '';
     document.getElementById('radRadnoMjesto').value = r.radno_mjesto || '';
@@ -541,6 +761,13 @@ function urediRadnika(idx) {
     document.getElementById('radRoditelji').value = r.roditelji || '';
     document.getElementById('radPol').value = r.pol || 'M';
     document.getElementById('radBracno').value = r.bracno || 'Single';
+    document.getElementById('radIskustvo').value = r.iskustvo || '';
+    document.getElementById('radSupIme').value = r.supruznik_ime || '';
+    document.getElementById('radSupPrezime').value = r.supruznik_prezime || '';
+    document.getElementById('radSupPrezimeRodj').value = r.supruznik_prezime_rodenja || '';
+    document.getElementById('radSupDatumRodj').value = r.supruznik_datum_rodenja || '';
+    document.getElementById('radSupMjestoRodj').value = r.supruznik_mjesto_rodenja || '';
+    document.getElementById('radDjeca').value = serijalizujDjecu(r.djeca);
     if (r.slika_pasosa) {
         document.getElementById('radSlikaPreview').innerHTML = `<img src="${r.slika_pasosa}" style="max-height:100px; border:1px solid #ccc; border-radius:5px;">`;
     } else {
@@ -570,11 +797,13 @@ async function sacuvajRadnika() {
         datum_rodenja: document.getElementById('radDatumRodjenja').value.trim(),
         mjesto_rodenja: document.getElementById('radMjestoRodjenja').value.trim(),
         drzavljanstvo: document.getElementById('radDrzavljanstvo').value.trim(),
+        originalno_drzavljanstvo: document.getElementById('radOrigDrz').value.trim(),
         pasos: document.getElementById('radPasos').value.trim(),
         mjesto_izdavanja: document.getElementById('radMjestoIzdavanja').value.trim(),
         datum_izdavanja: document.getElementById('radDatumIzdavanja').value.trim(),
         datum_vazenja: document.getElementById('radDatumVazenja').value.trim(),
         adresa: document.getElementById('radAdresa').value.trim(),
+        telefon: document.getElementById('radTelefon').value.trim(),
         zanimanje: document.getElementById('radZanimanje').value.trim(),
         kontakt_osoba: document.getElementById('radKontakt').value.trim(),
         radno_mjesto: document.getElementById('radRadnoMjesto').value.trim(),
@@ -583,7 +812,14 @@ async function sacuvajRadnika() {
         plata: document.getElementById('radPlata').value.trim() || '800',
         roditelji: document.getElementById('radRoditelji').value.trim(),
         pol: document.getElementById('radPol').value,
-        bracno: document.getElementById('radBracno').value
+        bracno: document.getElementById('radBracno').value,
+        iskustvo: document.getElementById('radIskustvo').value.trim(),
+        supruznik_ime: document.getElementById('radSupIme').value.trim(),
+        supruznik_prezime: document.getElementById('radSupPrezime').value.trim(),
+        supruznik_prezime_rodenja: document.getElementById('radSupPrezimeRodj').value.trim(),
+        supruznik_datum_rodenja: document.getElementById('radSupDatumRodj').value.trim(),
+        supruznik_mjesto_rodenja: document.getElementById('radSupMjestoRodj').value.trim(),
+        djeca: parsirajDjecaTekst(document.getElementById('radDjeca').value)
     };
     const fileInput = document.getElementById('radSlikaPasoša');
     if (fileInput && fileInput.files.length > 0) {
@@ -645,8 +881,6 @@ function generisiOdabrane(idx) {
     if (!r.dokumenti) r.dokumenti = {};
     if (!r.dokumenti[aktivniFolder]) r.dokumenti[aktivniFolder] = {};
     odabrani.forEach(tip => { r.dokumenti[aktivniFolder][tip] = { datum, mjesto, kreirano: new Date().toISOString() }; });
-
-    // Ne čekamo mrežu – odmah generišemo
     saveToCloud();
 
     const htmlTipovi = odabrani.filter(t => t !== 'viza_obrazac');
@@ -657,16 +891,16 @@ function generisiOdabrane(idx) {
             const html = generisiHTMLDokumenta(o, r, tip, datum, mjesto);
             const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
             const body = bodyMatch ? bodyMatch[1] : html;
-            return `<div style="${i > 0 ? 'page-break-before: always;' : ''}">${body}</div>`;
+            return `<div class="dokument" style="${i > 0 ? 'page-break-before: always;' : ''}">${body}</div>`;
         }).join('');
 
         const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8">
         <title>${r.ime || ''} ${r.prezime || ''} - Dokumenti</title>
         <style>
-            @page { size: A4; margin: 20mm; }
-            body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000; padding: 20px; }
-            p { margin-bottom: 10px; }
-            @media print { .no-print { display: none !important; } }
+            @page { size: A4 portrait; margin: 15mm; }
+            body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; color: #000; padding: 10px; }
+            p { margin-bottom: 8px; }
+            @media print { .no-print { display: none !important; } .dokument { page-break-after: always; break-after: page; } .dokument:last-child { page-break-after: auto; } }
         </style></head><body>
         <div class="no-print" style="background:#fff3cd; padding:10px 15px; border-radius:6px; margin-bottom:20px; font-family:Segoe UI, sans-serif; font-size:13px;">
             💡 Klikni <strong>Štampaj / Sačuvaj PDF</strong> (ili Ctrl+P) da sačuvaš dokument kao PDF.
@@ -749,7 +983,6 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         const font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
         const fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
 
-        // Pomoćna funkcija: lomljenje teksta po širini
         function wrapText(text, maxWidth, size, f) {
             if (!text) return [];
             const words = String(text).replace(/\s+/g, ' ').trim().split(' ');
@@ -790,51 +1023,42 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         const ime = (r.ime || '').toUpperCase();
         const prezime = (r.prezime || '').toUpperCase();
         const drz = r.drzavljanstvo || 'EGYPTIAN';
+        const origDrz = r.originalno_drzavljanstvo || drz;
         const poslodavac = `${o.naziv || 'CENTRO D.O.O'}, ${o.adresa || 'Mediteranska 53, Budva'}, Tel: ${o.telefon || '069 122 000'}`;
 
-        // ----- STRANICA 1 (Polja 1–16) -----
+        // STRANICA 1
         if (pages[0]) {
             const p1 = pages[0];
             const { width: W1, height: H1 } = p1.getSize();
             const leftX = 62;
 
-            dodajTekst(p1, prezime, leftX, H1 - 205, 8.5, W1 - 230, true);               // 1 Prezime
-            dodajTekst(p1, ime, leftX, H1 - 235, 8.5, W1 - 230, true);                   // 2 Ime
-            dodajTekst(p1, r.roditelji, leftX, H1 - 265, 8.5, W1 - 230);                 // 3 Ime oca i majke
-            dodajTekst(p1, r.datum_rodenja, leftX, H1 - 295, 8.5, W1 - 230);             // 4 Datum rođenja
-            dodajTekst(p1, r.mjesto_rodenja, leftX, H1 - 325, 8.5, W1 - 230);            // 5 Mjesto rođenja
-            dodajTekst(p1, drz, leftX, H1 - 355, 8.5, W1 - 230);                         // 6 Sadašnje državljanstvo
-            dodajTekst(p1, drz, leftX, H1 - 385, 8.5, W1 - 230);                         // 7 Državljanstvo pri rođenju
+            dodajTekst(p1, prezime, leftX, H1 - 205, 8.5, W1 - 230, true);
+            dodajTekst(p1, ime, leftX, H1 - 235, 8.5, W1 - 230, true);
+            dodajTekst(p1, r.roditelji, leftX, H1 - 265, 8.5, W1 - 230);
+            dodajTekst(p1, r.datum_rodenja, leftX, H1 - 295, 8.5, W1 - 230);
+            dodajTekst(p1, r.mjesto_rodenja, leftX, H1 - 325, 8.5, W1 - 230);
+            dodajTekst(p1, drz, leftX, H1 - 355, 8.5, W1 - 230);
+            dodajTekst(p1, origDrz, leftX, H1 - 385, 8.5, W1 - 230);
 
-            // 8 Pol
             if (String(r.pol || 'M').toUpperCase().startsWith('Ž') || String(r.pol || '').toUpperCase().startsWith('F')) {
                 dodajX(p1, leftX + 105, H1 - 415);
             } else {
                 dodajX(p1, leftX + 5, H1 - 415);
             }
 
-            // 9 Bračno stanje
             const bs = (r.bracno || 'Single').toLowerCase();
             const bsX = { single: leftX + 5, married: leftX + 105, divorced: leftX + 205, widow: leftX + 305 }[bs] || leftX + 5;
             dodajX(p1, bsX, H1 - 452);
 
-            // 10 Vrsta putne isprave (običan pasoš)
             dodajX(p1, leftX + 5, H1 - 505);
 
-            // 11 Broj putne isprave
             dodajTekst(p1, r.pasos, leftX, H1 - 540, 8.5, W1 - 230, true);
-            // 12 Izdata od
             dodajTekst(p1, r.mjesto_izdavanja, leftX, H1 - 568, 8.5, W1 - 230);
-            // 13 Datum izdavanja
             dodajTekst(p1, r.datum_izdavanja, leftX, H1 - 595, 8.5, W1 - 230);
-            // 14 Rok važenja
             dodajTekst(p1, r.datum_vazenja, leftX, H1 - 622, 8.5, W1 - 230);
-            // 15 Broj lične karte (JMBG ako postoji)
             if (r.jmbg) dodajTekst(p1, r.jmbg, leftX, H1 - 648, 8.5, W1 - 230);
-            // 16 Dozvola za povratak (NE)
             dodajX(p1, leftX + 5, H1 - 682);
 
-            // Fotografija 35x45mm u gornjem desnom uglu (ako postoji)
             if (r.slika_pasosa) {
                 try {
                     let imgBytes;
@@ -855,56 +1079,59 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
             }
         }
 
-        // ----- STRANICA 2 (Polja 17–32) -----
+        // STRANICA 2
         if (pages[1]) {
             const p2 = pages[1];
             const { width: W2, height: H2 } = p2.getSize();
             const leftX = 62;
 
-            dodajTekst(p2, r.zanimanje, leftX, H2 - 75, 8.5, W2 - 100);                    // 17 Zanimanje
-            dodajTekst(p2, poslodavac, leftX, H2 - 120, 8.5, W2 - 100);                     // 18 Poslodavac
-            dodajTekst(p2, 'CRNA GORA / MONTENEGRO', leftX, H2 - 170, 8.5, W2 - 100);       // 19 Država odredišta
-            // 20 Druge vize - preskačemo
-            // 21 Tranzit - NE
+            dodajTekst(p2, r.zanimanje, leftX, H2 - 75, 8.5, W2 - 100);
+            dodajTekst(p2, poslodavac, leftX, H2 - 120, 8.5, W2 - 100);
+            dodajTekst(p2, 'CRNA GORA / MONTENEGRO', leftX, H2 - 170, 8.5, W2 - 100);
             dodajX(p2, leftX + 5, H2 - 260);
-            // 22 Vrsta vize: D (duži boravak) + Individualna
             dodajX(p2, leftX + 5, H2 - 320);
             dodajX(p2, leftX + 5, H2 - 355);
-            // 23 Broj ulazaka: Jedan
             dodajX(p2, leftX + 5, H2 - 400);
-            // 24 Trajanje boravka: 360 dana
             dodajTekst(p2, '360 dana', leftX + 90, H2 - 435, 8.5, 150);
-            // 25 Svrha putovanja: Poslovno / Zaposlenje (Ostalo)
             dodajX(p2, leftX + 5, H2 - 490);
-            // 26 Fizičko ili pravno lice koje posjećujete
             dodajTekst(p2, poslodavac + ` (${o.kontakt || o.telefon || '+38269017788'})`, leftX, H2 - 545, 8.5, W2 - 100);
-            // 27 Adresa boravka u Crnoj Gori
             dodajTekst(p2, o.adresa || 'Mediteranska 53, Budva', leftX, H2 - 595, 8.5, W2 - 100);
-            // 28 Ko snosi troškove: Pravno lice
             dodajX(p2, leftX + 5, H2 - 645);
             dodajTekst(p2, o.naziv || 'CENTRO D.O.O', leftX + 60, H2 - 645, 8, 200);
-            // 29 Novčana sredstva: Smještaj + Osiguranje
             dodajX(p2, leftX + 5, H2 - 695);
-            // 30 Datum dolaska / 31 Datum odlaska / 32 Način putovanja
             dodajTekst(p2, r.ugovor_od, leftX, H2 - 740, 8.5, 200);
             dodajTekst(p2, r.ugovor_do, leftX, H2 - 768, 8.5, 200);
             dodajTekst(p2, 'Avion', leftX, H2 - 796, 8.5, 200);
         }
 
-        // ----- STRANICA 3 (Polja 33–43) -----
+        // STRANICA 3 (Supružnik, djeca, adresa, telefon, potpis)
         if (pages[2]) {
             const p3 = pages[2];
             const { width: W3, height: H3 } = p3.getSize();
             const leftX = 62;
 
-            // 33-37 Supružnik (samo ako Married)
-            if ((r.bracno || '').toLowerCase() === 'married') {
-                dodajTekst(p3, r.ime_supruznika || '', leftX, H3 - 75, 8.5, W3 - 100);
+            // 33-37 Supružnik
+            if (r.supruznik_ime || r.supruznik_prezime) {
+                dodajTekst(p3, r.supruznik_ime || '', leftX, H3 - 75, 8.5, W3 - 100);
+                dodajTekst(p3, r.supruznik_prezime || '', leftX, H3 - 105, 8.5, W3 - 100);
+                dodajTekst(p3, r.supruznik_prezime_rodenja || r.supruznik_prezime || '', leftX, H3 - 135, 8.5, W3 - 100);
+                dodajTekst(p3, r.supruznik_datum_rodenja || '', leftX, H3 - 165, 8.5, W3 - 100);
+                dodajTekst(p3, r.supruznik_mjesto_rodenja || '', leftX, H3 - 195, 8.5, W3 - 100);
             }
-            // 40 Adresa podnosioca
+
+            // 38 Djeca
+            if (r.djeca && r.djeca.length) {
+                r.djeca.slice(0, 4).forEach((d, i) => {
+                    const y = H3 - 235 - i * 28;
+                    dodajTekst(p3, `${i + 1}. ${d.ime || ''}`, leftX, y, 8, 240);
+                    dodajTekst(p3, d.datum_rodenja || '', leftX + 250, y, 8, 100);
+                });
+            }
+
+            // 40 Adresa
             dodajTekst(p3, r.adresa || '', leftX, H3 - 605, 8.5, W3 - 100);
             // 41 Telefon
-            dodajTekst(p3, r.kontakt_osoba || '', leftX, H3 - 645, 8.5, W3 - 100);
+            dodajTekst(p3, r.telefon || r.kontakt_osoba || '', leftX, H3 - 645, 8.5, W3 - 100);
             // 42 Datum i mjesto
             dodajTekst(p3, `${mjesto || 'Budva'}, ${datum || ''}`, leftX, H3 - 685, 8.5, W3 - 100);
             // 43 Potpis
@@ -924,7 +1151,6 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         toast('✅ Viza PDF je preuzeta!');
     } catch (error) {
         console.error('Viza PDF greška:', error);
-        // Fallback: prikaži HTML vizu u preview prozoru da možeš štampati
         const html = generisiVizaHTMLFallback(o, r, datum, mjesto);
         otvoriPreview(html, `Viza_${r.prezime || 'radnik'}_${r.ime || ''}.html`);
         toast('⚠️ viza.pdf nije dostupan — otvoren je HTML obrazac za štampu.', true);
@@ -933,17 +1159,25 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
 
 function generisiVizaHTMLFallback(o, r, datum, mjesto) {
     const drz = r.drzavljanstvo || 'EGYPTIAN';
+    const origDrz = r.originalno_drzavljanstvo || drz;
+    let djecaHtml = '';
+    if (r.djeca && r.djeca.length) {
+        djecaHtml = r.djeca.map((d, i) => `<tr><td>${i+1}. ${d.ime || ''}</td><td>${d.datum_rodenja || ''}</td><td>${d.mjesto_rodenja || ''}</td></tr>`).join('');
+    } else {
+        djecaHtml = '<tr><td colspan="3">-</td></tr>';
+    }
+
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Zahtjev za vizu</title>
     <style>
-        @page { size: A4; margin: 15mm; }
-        body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #000; }
-        h1 { text-align: center; font-size: 16px; margin-bottom: 5px; }
-        h2 { text-align: center; font-size: 13px; margin-bottom: 15px; font-weight: normal; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        td, th { border: 1px solid #333; padding: 5px 7px; vertical-align: top; }
-        .lbl { font-size: 9px; color: #444; display: block; }
-        .val { font-weight: bold; font-size: 11px; }
-        .no-print { text-align:center; margin-bottom:15px; }
+        @page { size: A4 portrait; margin: 12mm; }
+        body { font-family: Arial, sans-serif; font-size: 10.5px; line-height: 1.35; color: #000; }
+        h1 { text-align: center; font-size: 15px; margin-bottom: 3px; }
+        h2 { text-align: center; font-size: 12px; margin-bottom: 10px; font-weight: normal; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        td, th { border: 1px solid #333; padding: 4px 6px; vertical-align: top; }
+        .lbl { font-size: 8.5px; color: #444; display: block; }
+        .val { font-weight: bold; font-size: 10.5px; }
+        .no-print { text-align:center; margin-bottom:12px; }
         @media print { .no-print { display:none; } }
     </style></head><body>
     <div class="no-print"><button onclick="window.print()" style="padding:10px 20px;background:#28a745;color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer;">🖨️ Štampaj / Sačuvaj PDF</button></div>
@@ -956,7 +1190,7 @@ function generisiVizaHTMLFallback(o, r, datum, mjesto) {
             <td><span class="lbl">4. Datum rođenja / Date of birth</span><span class="val">${r.datum_rodenja || ''}</span></td></tr>
         <tr><td><span class="lbl">5. Mjesto i država rođenja / Place of birth</span><span class="val">${r.mjesto_rodenja || ''}</span></td>
             <td><span class="lbl">6. Državljanstvo / Nationality</span><span class="val">${drz}</span></td></tr>
-        <tr><td><span class="lbl">7. Državljanstvo pri rođenju / Original nationality</span><span class="val">${drz}</span></td>
+        <tr><td><span class="lbl">7. Državljanstvo pri rođenju / Original nationality</span><span class="val">${origDrz}</span></td>
             <td><span class="lbl">8. Pol / Sex</span><span class="val">${r.pol === 'Ž' ? 'Ženski / Female' : 'Muški / Male'}</span></td></tr>
         <tr><td><span class="lbl">9. Bračno stanje / Marital status</span><span class="val">${r.bracno || 'Single'}</span></td>
             <td><span class="lbl">10. Vrsta putne isprave / Type of passport</span><span class="val">Običan pasoš / National passport</span></td></tr>
@@ -980,11 +1214,24 @@ function generisiVizaHTMLFallback(o, r, datum, mjesto) {
             <td><span class="lbl">31. Datum odlaska / Departure</span><span class="val">${r.ugovor_do || ''}</span></td></tr>
         <tr><td><span class="lbl">32. Način putovanja / Means of transport</span><span class="val">Avion</span></td>
             <td><span class="lbl">40. Adresa podnosioca / Home address</span><span class="val">${r.adresa || ''}</span></td></tr>
-        <tr><td><span class="lbl">41. Telefon / Telephone</span><span class="val">${r.kontakt_osoba || ''}</span></td>
+        <tr><td><span class="lbl">41. Telefon / Telephone</span><span class="val">${r.telefon || r.kontakt_osoba || ''}</span></td>
             <td><span class="lbl">42. Datum i mjesto / Place and date</span><span class="val">${mjesto || 'Budva'}, ${datum || ''}</span></td></tr>
         <tr><td colspan="2"><span class="lbl">43. Potpis podnosioca zahtjeva / Signature</span><span class="val">${r.ime || ''} ${r.prezime || ''}</span></td></tr>
     </table>
-    ${r.slika_pasosa ? `<div style="text-align:center;"><img src="${r.slika_pasosa}" style="max-height:140px;border:1px solid #333;"></div>` : ''}
+    <h3 style="font-size:12px; margin:10px 0 5px;">33-37. Supružnik / Spouse</h3>
+    <table>
+        <tr><td><span class="lbl">33. Ime supružnika</span><span class="val">${r.supruznik_ime || '-'}</span></td>
+            <td><span class="lbl">34. Prezime supružnika</span><span class="val">${r.supruznik_prezime || '-'}</span></td></tr>
+        <tr><td><span class="lbl">35. Prezime pri rođenju</span><span class="val">${r.supruznik_prezime_rodenja || '-'}</span></td>
+            <td><span class="lbl">36. Datum rođenja</span><span class="val">${r.supruznik_datum_rodenja || '-'}</span></td></tr>
+        <tr><td colspan="2"><span class="lbl">37. Mjesto rođenja</span><span class="val">${r.supruznik_mjesto_rodenja || '-'}</span></td></tr>
+    </table>
+    <h3 style="font-size:12px; margin:10px 0 5px;">38. Djeca / Children</h3>
+    <table>
+        <thead><tr><th>Ime i prezime</th><th>Datum rođenja</th><th>Mjesto rođenja</th></tr></thead>
+        <tbody>${djecaHtml}</tbody>
+    </table>
+    ${r.slika_pasosa ? `<div style="text-align:center; margin-top:10px;"><img src="${r.slika_pasosa}" style="max-height:140px;border:1px solid #333;"></div>` : ''}
     </body></html>`;
 }
 
@@ -992,15 +1239,15 @@ function generisiVizaHTMLFallback(o, r, datum, mjesto) {
 function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
     const ip = `${r.ime || ''} ${r.prezime || ''}`.trim();
     const memorandum = `
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #333; padding-bottom: 12px; margin-bottom: 22px;">
             <div>
-                <div style="font-size: 16px; font-weight: bold; font-family: Arial, sans-serif;">${o.naziv || 'CENTRO D.O.O'}</div>
-                <div style="font-size: 11px; margin-top: 5px; font-family: Arial, sans-serif;">
+                <div style="font-size: 15px; font-weight: bold; font-family: Arial, sans-serif;">${o.naziv || 'CENTRO D.O.O'}</div>
+                <div style="font-size: 10.5px; margin-top: 4px; font-family: Arial, sans-serif;">
                     ${o.adresa || 'Mediteranska - Tq Plaza br:53, Budva'}<br>
                     Tel: ${o.telefon || '069 122 000'} | PIB: ${o.pib || '02458195'} | PDV: ${o.pdv || '81/31-01282-8'}
                 </div>
             </div>
-            ${o.logo ? `<img src="${o.logo}" style="max-height: 60px;">` : ''}
+            ${o.logo ? `<img src="${o.logo}" style="max-height: 55px;">` : ''}
         </div>
     `;
 
@@ -1008,9 +1255,9 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
 
     if (tip === 'confirmation') {
         sadrzaj = `
-            <h2 style="text-align: center; margin: 30px 0; font-family: Arial, sans-serif;">CONFIRMATION LETTER</h2>
-            <p style="margin-top: 20px;">To Whom it May Concern</p>
-            <p style="text-align: justify; line-height: 1.6; margin-top: 20px;">
+            <h2 style="text-align: center; margin: 24px 0; font-family: Arial, sans-serif; font-size: 16px;">CONFIRMATION LETTER</h2>
+            <p style="margin-top: 15px;">To Whom it May Concern</p>
+            <p style="text-align: justify; line-height: 1.5; margin-top: 15px;">
                 That <strong>${ip}</strong>, born on <strong>${r.datum_rodenja || ''}</strong>, passport number <strong>${r.pasos || ''}</strong> with permanent address on <strong>${r.adresa || ''}</strong>, has been appointed to work in our company on the position of <strong>${r.zanimanje || ''}</strong>. This letter is issued due to regulation of consular affairs and issuance of work permit and can not be used for other purposes. If you need additional information do not hesitate to contact us.
             </p>
             <br><br><p>Sincerely,</p><br><br>
@@ -1018,106 +1265,113 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
         `;
     } else if (tip === 'invitation' || tip === 'pozivno') {
         sadrzaj = `
-            <h2 style="text-align: center; margin: 20px 0; font-family: Arial, sans-serif;">INVITATION LETTER OF A LEGAL ENTITY</h2>
-            <h3 style="text-align: center; margin-bottom: 20px;">INVITATION LETTER</h3>
-            <p style="text-align: justify; line-height: 1.5;"><strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> (name and headquarters of the legal entity - company)</p>
-            <p style="text-align: justify; line-height: 1.5;">PIB <strong>${o.pib || '02458195'}</strong> represented by <strong>${o.direktor || 'Ratko Kovijanic'}</strong> (tax identification number) (name and surname of the person authorized for representation)</p>
-            <p style="text-align: justify; line-height: 1.5;">JMBG: <strong>${o.jmbg || '3101990280012'}</strong> hereby invites: (unique identification number)</p>
-            <p style="text-align: justify; line-height: 1.5;">1. <strong>${ip}</strong> (name and surname) (date and place of birth)</p>
-            <p style="text-align: justify; line-height: 1.5;">born <strong>${r.datum_rodenja || ''}</strong>,</p>
-            <p style="text-align: justify; line-height: 1.5;">Citizen of <strong>${r.drzavljanstvo || 'Egypt'}</strong>, holder of travel document no. <strong>${r.pasos || ''}</strong>, issued in <strong>${r.mjesto_izdavanja || 'Egypt'}</strong>, on <strong>${r.datum_izdavanja || ''}</strong>, valid until <strong>${r.datum_vazenja || ''}</strong> with residence/stay in <strong>${r.adresa || ''}</strong>, occupation <strong>${r.zanimanje || ''}</strong>, employed at <strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> (name and address of employer)</p>
-            <p style="text-align: justify; line-height: 1.5;">Visiting <strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> from <strong>${r.ugovor_od || ''}</strong>, 1 (one) visit until <strong>${r.ugovor_do || ''}</strong>, with (specify number of visits: 1, 2 or more times) the total duration of stay of the appointed person(s) in Montenegro being 360 days, for the purpose of ESTABLISHING EMPLOYMENT RELATIONSHIP FOR YEAR-ROUND WORK.</p>
-            <p style="text-align: justify; line-height: 1.5;">The appointed person(s) will stay at the address: <strong>${o.adresa || 'mediteranska 53, budva'}</strong>.</p>
-            <p style="text-align: justify; line-height: 1.5;">Contact details for all detailed information: <strong>${o.kontakt || o.telefon || '+38269017788'}</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">The costs arising from the visitor's stay are borne by:</p>
-            <p style="text-align: justify; line-height: 1.5;">visitor personally: accommodation sustenance travel expenses inviter (guarantor): accommodation sustenance travel expenses third party bearing the costs: <strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> (specify name of natural person/name of legal entity)</p>
-            <p style="text-align: justify; line-height: 1.5;">As a person authorized to represent the legal entity, I take full responsibility that, if necessary, I will bear all costs of the appointed person's stay in Montenegro, including costs of accommodation and sustenance, as well as costs of leaving Montenegro.</p>
-            <p style="text-align: justify; line-height: 1.5;">I also undertake to fulfill all obligations of the appointed person arising towards the Ministry of Internal Affairs of Montenegro by possibly placing the appointed person(s) in the Reception Center for Foreigners until forced removal from Montenegro.</p>
-            <p style="margin-top: 40px;">In ${mjesto}, ${datum}. (place and date)</p>
-            <br><br>
+            <h2 style="text-align: center; margin: 15px 0; font-family: Arial, sans-serif; font-size: 15px;">INVITATION LETTER OF A LEGAL ENTITY</h2>
+            <h3 style="text-align: center; margin-bottom: 15px; font-size: 13px;">INVITATION LETTER</h3>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;"><strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> (name and headquarters of the legal entity - company)</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">PIB <strong>${o.pib || '02458195'}</strong> represented by <strong>${o.direktor || 'Ratko Kovijanic'}</strong> (tax identification number) (name and surname of the person authorized for representation)</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">JMBG: <strong>${o.jmbg || '3101990280012'}</strong> hereby invites: (unique identification number)</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">1. <strong>${ip}</strong> (name and surname) (date and place of birth)</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">born <strong>${r.datum_rodenja || ''}</strong>,</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">Citizen of <strong>${r.drzavljanstvo || 'Egypt'}</strong>, holder of travel document no. <strong>${r.pasos || ''}</strong>, issued in <strong>${r.mjesto_izdavanja || 'Egypt'}</strong>, on <strong>${r.datum_izdavanja || ''}</strong>, valid until <strong>${r.datum_vazenja || ''}</strong> with residence/stay in <strong>${r.adresa || ''}</strong>, occupation <strong>${r.zanimanje || ''}</strong>, employed at <strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> (name and address of employer)</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">Visiting <strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong> from <strong>${r.ugovor_od || ''}</strong>, 1 (one) visit until <strong>${r.ugovor_do || ''}</strong>, with (specify number of visits: 1, 2 or more times) the total duration of stay of the appointed person(s) in Montenegro being 360 days, for the purpose of ESTABLISHING EMPLOYMENT RELATIONSHIP FOR YEAR-ROUND WORK.</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">The appointed person(s) will stay at the address: <strong>${o.adresa || 'mediteranska 53, budva'}</strong>.</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">Contact details for all detailed information: <strong>${o.kontakt || o.telefon || '+38269017788'}</strong></p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">The costs arising from the visitor's stay are borne by: third party bearing the costs: <strong>${o.naziv || 'CENTRO D.O.O'} ${o.adresa || 'MEDITERANSKA 53, BUDVA, MONTENEGRO'}</strong></p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">As a person authorized to represent the legal entity, I take full responsibility that, if necessary, I will bear all costs of the appointed person's stay in Montenegro, including costs of accommodation and sustenance, as well as costs of leaving Montenegro.</p>
+            <p style="text-align: justify; line-height: 1.4; margin-bottom: 6px;">I also undertake to fulfill all obligations of the appointed person arising towards the Ministry of Internal Affairs of Montenegro by possibly placing the appointed person(s) in the Reception Center for Foreigners until forced removal from Montenegro.</p>
+            <p style="margin-top: 24px;">In ${mjesto}, ${datum}. (place and date)</p>
+            <br>
             <p><strong>${o.direktor || 'Ratko Kovijanić'}</strong><br>Executive Director</p>
         `;
     } else if (tip === 'ponuda') {
         sadrzaj = `
-            <p>Po odluci menadžmenta preduzeća dana ${datum.split('-').reverse().join('.')} godine zaključuje se</p>
-            <h2 style="text-align: center; margin: 20px 0; font-family: Arial, sans-serif;">PONUDA O RADU</h2>
-            <p style="text-align: justify; line-height: 1.5;"><strong>${o.naziv || 'CENTRO D.O.O'}, ${o.adresa || 'MEDITERANSKA – TQ PLAZA BR:53, BUDVA'}, TEL: ${o.telefon || '069 122 000'}, PIB: ${o.pib || '02458195'}, PDV: ${o.pdv || '81/31-01282-8'}</strong>, kao poslodavac (u daljem tekstu Poslodavac), s jedne strane</p>
-            <p style="text-align: center; margin: 10px 0;">i</p>
-            <p style="text-align: justify; line-height: 1.5;"><strong>${ip}</strong>, državljanin ${r.drzavljanstvo || 'Egipta'}, broj pasoša ${r.pasos || ''} izdatog od MUP-a ${r.mjesto_izdavanja || 'Egipta'}, ${r.datum_izdavanja || ''}–${r.datum_vazenja || ''}. godine kao zaposleni (u daljem tekstu Zaposleni) sa druge strane.</p>
-            <p style="margin-top: 15px;"><strong>Član 1.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;"><strong>${o.naziv || 'CENTRO D.O.O'}</strong> planira da zasnuje radni odnos sa <strong>${ip}</strong>, državljaninom ${r.drzavljanstvo || 'Egipta'} sa nivoom kvalifikacije obrazovanja I i II. Zaposleni će obavljati poslove ${r.zanimanje || 'Kuvara'} u [${r.radno_mjesto || 'Restoran BABALUU'}], sa svim aktivnostima koje se odnose na ovo radno mjesto.</p>
-            <p style="margin-top: 10px;"><strong>Član 2.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni i Poslodavac prihvataju sva prava, obaveze i odgovornosti utvrđene zakonom.</p>
-            <p style="margin-top: 10px;"><strong>Član 3.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni zasniva radni odnos na određeno vrijeme u trajanju od ${r.ugovor_od || ''}–${r.ugovor_do || ''}. godine, a u periodu od dana dobijanja radne dozvole za privremeni boravak.</p>
-            <p style="margin-top: 10px;"><strong>Član 4.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni će obavljati poslove u ${mjesto}.</p>
-            <p style="margin-top: 10px;"><strong>Član 5.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni zasniva radni odnos sa punim radnim vremenom u trajanju od 8 časova dnevno.</p>
-            <p style="margin-top: 10px;"><strong>Član 6.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Radno vrijeme iznosi 40 časova nedeljno i raspoređuje se na sledeći način: osam časova dnevno od 08:00 do 16:00 časova jednokratno.</p>
-            <p style="margin-top: 10px;"><strong>Član 7.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni ima pravo na odmor u toku dnevnog rada u trajanju od 30 minuta.</p>
-            <p style="margin-top: 10px;"><strong>Član 8.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni ima, u skladu sa zakonom i kolektivnim ugovorom, pravo na korišćenje nedeljnog i godišnjeg odmora.</p>
-            <div style="page-break-before: always;"></div>
-            <p><strong>Član 9.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zarada zaposlenog utvrđuje se na osnovu dogovora sa poslodavcem... Zaposlenom pripada mjesečna zarada u iznosu od ${r.plata || '800'},00 EUR. Poslodavac se obavezuje da Zaposlenom najmanje jednom mjesečno izvrši obračun zarade...</p>
-            <p style="margin-top: 10px;"><strong>Član 10.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni ima pravo na naknadu zarade u visini određeno Opštim kolektivnim ugovorom, za dane praznika u kojima se ne radi, za vrijeme godišnjeg odmora, plaćenog odsustva i slično.</p>
-            <p style="margin-top: 10px;"><strong>Član 11.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Poslodavac se obavezuje da obezbjedi i sprovodi zaštitu na radu u skladu sa zakonom, propisanim mjerama i normativima zaštite na radu, odnosno kolektivnim ugovorom.</p>
-            <p style="margin-top: 10px;"><strong>Član 12.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Zaposleni podliježe disciplinskoj odgovornosti u skladu sa zakonom.</p>
-            <p style="margin-top: 10px;"><strong>Član 13.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Ako Zaposleni u radu, odnosno u vezi sa radom, namjerom ili iz krajnje nepažnje prouzrokuje štetu Poslodavcu, dužan je štetu nadoknaditi, u skladu sa zakonom i kolektivnim ugovorom.</p>
-            <p style="margin-top: 10px;"><strong>Član 14.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Poslodavac se obavezuje da odmah po postupanju Zaposlenog na rad podnese propisane prijave i uplaćuje propisane doprinose na zaradu.</p>
-            <p style="margin-top: 10px;"><strong>Član 15.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Poslodavac se obavezuje da za slučaj prestanka radnog odnosa Zaposlenom vrati uredno popunjenu radnu knjižicu.</p>
-            <p style="margin-top: 10px;"><strong>Član 16.</strong></p>
-            <p style="text-align: justify; line-height: 1.5;">Ova ponuda je sačinjena u dva primjerka od kojih svaka strana zadržava po dva, a jedan primjerak se prilaže Ministerstvu unutrašnjih poslova u svrhu dobijanja dozvole za privremeni boravak i rad Zaposlenog.</p>
-            <br><br>
-            <table style="width:100%; margin-top:40px;">
-                <tr>
-                    <td style="text-align:center; width:50%;">Zaposleni<br><br><br>_________________________<br>${ip}</td>
-                    <td style="text-align:center; width:50%;">Executive director<br><br><br>_________________________<br>${o.direktor || 'Ratko Kovijanic'}</td>
-                </tr>
-            </table>
+            <div class="dokument">
+                <p>Po odluci menadžmenta preduzeća dana ${datum.split('-').reverse().join('.')} godine zaključuje se</p>
+                <h2 style="text-align: center; margin: 15px 0; font-family: Arial, sans-serif; font-size: 16px;">PONUDA O RADU</h2>
+                <p style="text-align: justify; line-height: 1.45;"><strong>${o.naziv || 'CENTRO D.O.O'}, ${o.adresa || 'MEDITERANSKA – TQ PLAZA BR:53, BUDVA'}, TEL: ${o.telefon || '069 122 000'}, PIB: ${o.pib || '02458195'}, PDV: ${o.pdv || '81/31-01282-8'}</strong>, kao poslodavac (u daljem tekstu Poslodavac), s jedne strane</p>
+                <p style="text-align: center; margin: 8px 0;">i</p>
+                <p style="text-align: justify; line-height: 1.45;"><strong>${ip}</strong>, državljanin ${r.drzavljanstvo || 'Egipta'}, broj pasoša ${r.pasos || ''} izdatog od MUP-a ${r.mjesto_izdavanja || 'Egipta'}, ${r.datum_izdavanja || ''}–${r.datum_vazenja || ''}. godine kao zaposleni (u daljem tekstu Zaposleni) sa druge strane.</p>
+                <p style="margin-top: 10px;"><strong>Član 1.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;"><strong>${o.naziv || 'CENTRO D.O.O'}</strong> planira da zasnuje radni odnos sa <strong>${ip}</strong>, državljaninom ${r.drzavljanstvo || 'Egipta'} sa nivoom kvalifikacije obrazovanja I i II. Zaposleni će obavljati poslove ${r.zanimanje || 'Kuvara'} u [${r.radno_mjesto || 'Restoran BABALUU'}], sa svim aktivnostima koje se odnose na ovo radno mjesto.</p>
+                <p style="margin-top: 8px;"><strong>Član 2.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni i Poslodavac prihvataju sva prava, obaveze i odgovornosti utvrđene zakonom.</p>
+                <p style="margin-top: 8px;"><strong>Član 3.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni zasniva radni odnos na određeno vrijeme u trajanju od ${r.ugovor_od || ''}–${r.ugovor_do || ''}. godine, a u periodu od dana dobijanja radne dozvole za privremeni boravak.</p>
+                <p style="margin-top: 8px;"><strong>Član 4.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni će obavljati poslove u ${mjesto}.</p>
+                <p style="margin-top: 8px;"><strong>Član 5.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni zasniva radni odnos sa punim radnim vremenom u trajanju od 8 časova dnevno.</p>
+                <p style="margin-top: 8px;"><strong>Član 6.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Radno vrijeme iznosi 40 časova nedeljno i raspoređuje se na sledeći način: osam časova dnevno od 08:00 do 16:00 časova jednokratno.</p>
+                <p style="margin-top: 8px;"><strong>Član 7.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni ima pravo na odmor u toku dnevnog rada u trajanju od 30 minuta.</p>
+                <p style="margin-top: 8px;"><strong>Član 8.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni ima, u skladu sa zakonom i kolektivnim ugovorom, pravo na korišćenje nedeljnog i godišnjeg odmora.</p>
+            </div>
+            <div class="dokument" style="page-break-before: always;">
+                <p><strong>Član 9.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zarada zaposlenog utvrđuje se na osnovu dogovora sa poslodavcem... Zaposlenom pripada mjesečna zarada u iznosu od ${r.plata || '800'},00 EUR. Poslodavac se obavezuje da Zaposlenom najmanje jednom mjesečno izvrši obračun zarade...</p>
+                <p style="margin-top: 8px;"><strong>Član 10.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni ima pravo na naknadu zarade u visini određeno Opštim kolektivnim ugovorom, za dane praznika u kojima se ne radi, za vrijeme godišnjeg odmora, plaćenog odsustva i slično.</p>
+                <p style="margin-top: 8px;"><strong>Član 11.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Poslodavac se obavezuje da obezbjedi i sprovodi zaštitu na radu u skladu sa zakonom, propisanim mjerama i normativima zaštite na radu, odnosno kolektivnim ugovorom.</p>
+                <p style="margin-top: 8px;"><strong>Član 12.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Zaposleni podliježe disciplinskoj odgovornosti u skladu sa zakonom.</p>
+                <p style="margin-top: 8px;"><strong>Član 13.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Ako Zaposleni u radu, odnosno u vezi sa radom, namjerom ili iz krajnje nepažnje prouzrokuje štetu Poslodavcu, dužan je štetu nadoknaditi, u skladu sa zakonom i kolektivnim ugovorom.</p>
+                <p style="margin-top: 8px;"><strong>Član 14.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Poslodavac se obavezuje da odmah po postupanju Zaposlenog na rad podnese propisane prijave i uplaćuje propisane doprinose na zaradu.</p>
+                <p style="margin-top: 8px;"><strong>Član 15.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Poslodavac se obavezuje da za slučaj prestanka radnog odnosa Zaposlenom vrati uredno popunjenu radnu knjižicu.</p>
+                <p style="margin-top: 8px;"><strong>Član 16.</strong></p>
+                <p style="text-align: justify; line-height: 1.45;">Ova ponuda je sačinjena u dva primjerka od kojih svaka strana zadržava po dva, a jedan primjerak se prilaže Ministerstvu unutrašnjih poslova u svrhu dobijanja dozvole za privremeni boravak i rad Zaposlenog.</p>
+                <br><br>
+                <table style="width:100%; margin-top:30px; border:none;">
+                    <tr>
+                        <td style="text-align:center; width:50%; border:none;">Zaposleni<br><br><br>_________________________<br>${ip}</td>
+                        <td style="text-align:center; width:50%; border:none;">Executive director<br><br><br>_________________________<br>${o.direktor || 'Ratko Kovijanic'}</td>
+                    </tr>
+                </table>
+            </div>
         `;
     } else if (tip === 'izjava_smjestaj') {
         sadrzaj = `
-            <h2 style="text-align: center; margin: 30px 0; font-family: Arial, sans-serif;">IZJAVA</h2>
-            <p style="text-align: justify; line-height: 1.8;">Kojom <strong>${o.naziv || 'CENTRO D.O.O'}</strong>, PIB: ${o.pib || '02458195'}, a kojeg zastupa Izvršni direktor <strong>${o.direktor || 'Vuković Predrag'}</strong>, iz ${o.mjesto || 'Budve'}, JMBG: ${o.jmbg || '1209976200015'},</p>
-            <h3 style="text-align: center; margin: 40px 0;">IZJAVLJUJEM DA</h3>
-            <p style="text-align: justify; line-height: 2.5;">
-                ______________________________________, državljanin/ka ______________________________________, rođen/a dana __________________ godine, JMBG: ______________________, sa ličnom kartom broj __________________, izdatom od strane ______________________, dana __________________ godine, koja važi do __________________ godine,<br><br>
-                stanuje u mom stanu na adresi ______________________________________, upisanom u "Listu nepokretnosti __________________", kat.parcela __________________,
+            <h2 style="text-align: center; margin: 24px 0; font-family: Arial, sans-serif;">IZJAVA</h2>
+            <p style="text-align: justify; line-height: 1.6;">Kojom <strong>${o.naziv || 'CENTRO D.O.O'}</strong>, PIB: ${o.pib || '02458195'}, a kojeg zastupa Izvršni direktor <strong>${o.direktor || 'Vuković Predrag'}</strong>, iz ${o.mjesto || 'Budve'}, JMBG: ${o.jmbg || '1209976200015'},</p>
+            <h3 style="text-align: center; margin: 30px 0;">IZJAVLJUJEM DA</h3>
+            <p style="text-align: justify; line-height: 2;">
+                <strong>${ip}</strong>, državljanin/ka <strong>${r.drzavljanstvo || ''}</strong>, rođen/a dana <strong>${r.datum_rodenja || '__________________'}</strong> godine, sa pasošem broj <strong>${r.pasos || '__________________'}</strong>, izdatim od strane <strong>${r.mjesto_izdavanja || '__________________'}</strong>, dana <strong>${r.datum_izdavanja || '__________________'}</strong> godine, koja važi do <strong>${r.datum_vazenja || '__________________'}</strong> godine,<br><br>
+                stanuje u mom stanu na adresi <strong>${o.adresa || '______________________________________'}</strong>,
             </p>
-            <p style="text-align: justify; line-height: 1.8; margin-top: 20px;">i ovim potvrđujem da je navedeno lice stambeno obezbijeđeno (bez novčane nadoknade).</p>
-            <p style="text-align: justify; line-height: 1.8; margin-top: 20px;">Ova izjava se koristi za regulisanje boravka za __________________ i u druge svrhe se ne može koristiti.</p>
+            <p style="text-align: justify; line-height: 1.6; margin-top: 15px;">i ovim potvrđujem da je navedeno lice stambeno obezbijeđeno (bez novčane nadoknade).</p>
+            <p style="text-align: justify; line-height: 1.6; margin-top: 15px;">Ova izjava se koristi za regulisanje boravka i u druge svrhe se ne može koristiti.</p>
             <br><br><br>
             <p style="text-align: right;"><strong>DAVALAC IZJAVE</strong></p>
         `;
     } else if (tip === 'izjava_firma') {
         sadrzaj = `
-            <h2 style="text-align: center; margin: 30px 0; font-family: Arial, sans-serif;">IZJAVA</h2>
-            <p style="text-align: justify; line-height: 1.6;">Firma ${o.naziv || 'Centro d.o.o.'}, koja posluje u oblasti ugostiteljstva od 2011. godine, sa restoranom Babaluu u Budvi, zapošljava od 30 do 50 radnika, u zavisnosti od sezone. Zaposleni su trenutno pretežno državljani zemalja bivše Jugoslavije: Crne Gore, Srbije, Bosne i Hercegovine i Sjeverne Makedonije.</p>
-            <p style="text-align: justify; line-height: 1.6; margin-top: 15px;">Ovim putem potvrđujemo da je <strong>${ip}</strong>, rođen ${r.datum_rodenja || ''} godine, broj pasoša <strong>${r.pasos || ''}</strong>, sa stalnom adresom ${r.adresa || ''}, imenovan da radi u našoj kompaniji na poziciji <strong>${r.zanimanje || ''}</strong>.</p>
-            <p style="text-align: justify; line-height: 1.6; margin-top: 15px;">Vrijeme Trajanja ugovora Godinu dana i planirana plata: ${r.plata || '800'} eura</p>
-            <p style="text-align: justify; line-height: 1.6; margin-top: 15px;">Imenovani posjeduje značajno međunarodno radno iskustvo, i to:<br>• od 2015. do 2021. godine radio je u Saudijskoj Arabiji, na poziciji kuvara, u restoranu LENTALIE Catering and Open Buffets<br>• od aprila 2024. do oktobra 2024. godine radio je u Crnoj Gori, na poziciji kuvara, u Hotel Resort Pearl Beach, Čanj – Bar</p>
-            <p style="text-align: justify; line-height: 1.6; margin-top: 15px;">Do gospodina ${ip} došli smo putem preporuke. Ova izjava se izdaje u svrhu regulisanja konzularnih poslova i dobijanja radne dozvole i ne može se koristiti u druge svrhe. Ukoliko su vam potrebne dodatne informacije, slobodno nas kontaktirajte.</p>
+            <h2 style="text-align: center; margin: 24px 0; font-family: Arial, sans-serif;">IZJAVA</h2>
+            <p style="text-align: justify; line-height: 1.5;">Firma ${o.naziv || 'Centro d.o.o.'}, koja posluje u oblasti ugostiteljstva od 2011. godine, sa restoranom Babaluu u Budvi, zapošljava od 30 do 50 radnika, u zavisnosti od sezone. Zaposleni su trenutno pretežno državljani zemalja bivše Jugoslavije: Crne Gore, Srbije, Bosne i Hercegovine i Sjeverne Makedonije.</p>
+            <p style="text-align: justify; line-height: 1.5; margin-top: 12px;">Ovim putem potvrđujemo da je <strong>${ip}</strong>, rođen ${r.datum_rodenja || ''} godine, broj pasoša <strong>${r.pasos || ''}</strong>, sa stalnom adresom ${r.adresa || ''}, imenovan da radi u našoj kompaniji na poziciji <strong>${r.zanimanje || ''}</strong>.</p>
+            <p style="text-align: justify; line-height: 1.5; margin-top: 12px;">Vrijeme Trajanja ugovora Godinu dana i planirana plata: ${r.plata || '800'} eura</p>
+            ${r.iskustvo ? `<p style="text-align: justify; line-height: 1.5; margin-top: 12px;">Radno iskustvo: ${r.iskustvo}</p>` : ''}
+            <p style="text-align: justify; line-height: 1.5; margin-top: 12px;">Ova izjava se izdaje u svrhu regulisanja konzularnih poslova i dobijanja radne dozvole i ne može se koristiti u druge svrhe. Ukoliko su vam potrebne dodatne informacije, slobodno nas kontaktirajte.</p>
             <br><br>
             <p style="text-align: right;"><strong>S poštovanjem,</strong><br><br>${o.direktor || 'Ratko Kovijanić'}<br>Izvršni direktor / Executive Director<br>Telefon: ${o.telefon || '069 170 788'}</p>
         `;
     }
 
+    // Ako je ponuda, sadrzaj već sadrži .dokument divove za 2 strane
+    const bodyContent = (tip === 'ponuda') ? sadrzaj : `<div class="dokument">${memorandum}${sadrzaj}</div>`;
+
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${tip}</title>
     <style>
-        @page { size: A4; margin: 20mm; }
-        body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000; padding: 20px; }
-        p { margin-bottom: 10px; }
-    </style></head><body>${memorandum}${sadrzaj}</body></html>`;
+        @page { size: A4 portrait; margin: 15mm; }
+        body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; color: #000; padding: 10px; }
+        p { margin-bottom: 8px; }
+        .dokument { page-break-after: always; break-after: page; }
+        .dokument:last-child { page-break-after: auto; }
+    </style></head><body>${bodyContent}</body></html>`;
 }
 
 // ==================== UTILS ====================
