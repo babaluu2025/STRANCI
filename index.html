@@ -150,6 +150,10 @@
         <div class="form-group">
             <label>Slika pasoša (ili lične karte):</label>
             <input type="file" id="radSlikaPasoša" accept="image/*" onchange="previewPasoš(event)">
+            <button type="button" onclick="skenirajPasoš()" class="btn btn-purple" style="margin-top:8px; width:100%;">
+                🤖 Skeniraj pasoš (Gemini AI)
+            </button>
+            <div id="geminiStatus" style="display:none; margin-top:8px; padding:10px; background:#f0f4ff; border-radius:5px; font-size:13px; border-left:4px solid #6f42c1;"></div>
             <div id="radSlikaPreview" style="margin-top:10px;"></div>
         </div>
         <button onclick="sacuvajRadnika()" class="btn btn-success" style="width:100%;padding:12px;">💾 Sačuvaj</button>
@@ -164,6 +168,17 @@ const SUPABASE_URL = 'https://itoyvqqssqmeyxawvulq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
 let supabaseClient = null;
 try { supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e) {}
+
+// =====================================================================
+// 🔑🔑🔑  GEMINI API KLJUČ — UBACI SVOJ KLJUČ OVDJE  🔑🔑🔑
+// ---------------------------------------------------------------------
+// 1. Idi na: https://aistudio.google.com/apikey
+// 2. Klikni "Create API key" i kopiraj ključ (izgleda kao "AIzaSy...")
+// 3. Zalijepi ga između navodnika ispod (zamijeni cijeli string)
+// =====================================================================
+const GEMINI_API_KEY = 'AQ.Ab8RN6JfUYscxQC5HqWLGV9_KrMPhRUi0J3hkr_E6LmHk9nbgA';
+const GEMINI_MODEL = 'gemini-2.5-flash'; // ili 'gemini-2.0-flash' ako 2.5 ne radi
+// =====================================================================
 
 var data = { objekti: [] };
 var aktivniObjektId = null;
@@ -399,14 +414,12 @@ function parsirajUvoz() {
 
     linije.forEach(linija => {
         if (!linija.trim()) return;
-        // Dijelimo po tabu (Excel format)
         let dijelovi = linija.split('\t').map(x => x.trim());
-        let kljuc = (dijelovi[0] || '').toLowerCase().replace(/:/g, '').trim(); // Uklanjamo dvotačke
+        let kljuc = (dijelovi[0] || '').toLowerCase().replace(/:/g, '').trim();
         let vrijednost = (dijelovi[1] || '').trim();
 
         if (!kljuc) return;
 
-        // Ako je "Surname", to znači da počinje novi radnik
         if (kljuc === 'surname') {
             if (trenutni && (trenutni.ime || trenutni.prezime)) radnici.push(trenutni);
             trenutni = { prezime: vrijednost };
@@ -415,7 +428,6 @@ function parsirajUvoz() {
 
         if (!trenutni) trenutni = {};
 
-        // Mapiranje polja na osnovu tvog Excel formata
         if (kljuc === 'name' || kljuc === 'ime') trenutni.ime = vrijednost;
         else if (kljuc.includes('name of father')) trenutni.roditelji = vrijednost;
         else if (kljuc.includes('name: mother') || (kljuc.includes('name') && kljuc.includes('mother'))) {
@@ -430,13 +442,11 @@ function parsirajUvoz() {
         else if (kljuc.includes('passport expiry')) trenutni.datum_vazenja = vrijednost;
         else if (kljuc.includes('your adress') || kljuc.includes('address')) trenutni.adresa = vrijednost;
         else if (kljuc.includes('phone number')) trenutni.kontakt_osoba = vrijednost;
-        else if (kljuc.includes('working outside')) trenutni.zanimanje = vrijednost; // Pretpostavka
+        else if (kljuc.includes('working outside')) trenutni.zanimanje = vrijednost;
     });
 
-    // Dodajemo posljednjeg radnika
     if (trenutni && (trenutni.ime || trenutni.prezime)) radnici.push(trenutni);
 
-    // Postavljamo podrazumijevane vrijednosti ako fale
     radnici.forEach(r => {
         if (!r.drzavljanstvo) r.drzavljanstvo = 'EGYPTIAN';
         if (!r.ime) r.ime = 'Nepoznato';
@@ -464,7 +474,6 @@ async function potvrdiUvoz() {
     if (!o.radnici) o.radnici = [];
     let dodano = 0;
     trenutniUvoz.forEach(r => {
-        // Provjera duplikata po pasošu
         const postoji = o.radnici.find(x => x.pasos === r.pasos && r.pasos);
         if (!postoji) { o.radnici.push(r); dodano++; }
     });
@@ -480,6 +489,8 @@ function dodajRadnikaRucno() {
     document.getElementById('radBracno').value = 'Single';
     document.getElementById('radSlikaPreview').innerHTML = '';
     document.getElementById('radSlikaPasoša').value = '';
+    const gs = document.getElementById('geminiStatus');
+    if (gs) { gs.style.display = 'none'; gs.innerHTML = ''; }
     showModal('radnikModal');
 }
 
@@ -512,6 +523,8 @@ function urediRadnika(idx) {
         document.getElementById('radSlikaPreview').innerHTML = '';
     }
     document.getElementById('radSlikaPasoša').value = '';
+    const gs = document.getElementById('geminiStatus');
+    if (gs) { gs.style.display = 'none'; gs.innerHTML = ''; }
     showModal('radnikModal');
 }
 
@@ -610,7 +623,7 @@ async function generisiOdabrane(idx) {
     if (!r.dokumenti[aktivniFolder]) r.dokumenti[aktivniFolder] = {};
     odabrani.forEach(tip => { r.dokumenti[aktivniFolder][tip] = { datum, mjesto, kreirano: new Date().toISOString() }; });
     await saveToCloud();
-    
+
     for (const tip of odabrani) {
         if (tip === 'viza_obrazac') {
             await generisiVizaPDF(o, r, datum, mjesto);
@@ -620,7 +633,7 @@ async function generisiOdabrane(idx) {
             win.document.write(html); win.document.close();
         }
     }
-    
+
     closeModal('generisiModal'); renderMain(); toast(`📄 Generisano ${odabrani.length} dokumenata`);
 }
 
@@ -637,7 +650,7 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
             });
         }
 
-        const url = 'viza.pdf'; 
+        const url = 'viza.pdf';
         const existingPdfBytes = await fetch(url).then(res => {
             if(!res.ok) throw new Error('Ne mogu da nađem viza.pdf. Provjeri da li je na GitHub-u.');
             return res.arrayBuffer();
@@ -662,30 +675,20 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         const prezime = r.prezime || '';
         const pasos = r.pasos || '';
 
-        // STRANICA 1 (Ovo su okvirne koordinate, podesićemo ih zajedno)
         if (pages[0]) {
             const p1 = pages[0];
-            
-            // Prezime (Polje 1) - X je od lijeve ivice, Y je od DONJE ivice
-            dodajTekst(p1, prezime, 100, 600, 10); 
-            
-            // Ime (Polje 2)
-            dodajTekst(p1, ime, 100, 570, 10); 
-            
-            // Broj pasoša (Polje 11)
-            dodajTekst(p1, pasos, 100, 350, 10); 
+            dodajTekst(p1, prezime, 100, 600, 10);
+            dodajTekst(p1, ime, 100, 570, 10);
+            dodajTekst(p1, pasos, 100, 350, 10);
         }
 
-        // STRANICA 2
         if (pages[1]) {
             const p2 = pages[1];
-            
-            // Zanimanje (Polje 17)
             dodajTekst(p2, r.zanimanje, 100, 750, 10);
         }
 
         const pdfBytes = await pdfDoc.save();
-        
+
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
@@ -704,8 +707,6 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
 
 // ==================== HTML GENERATOR (AMBASADA & INSPEKTOR) ====================
 function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
-    if (tip === 'viza_obrazac') return generisiVizaObrazac(o, r, datum, mjesto);
-
     const ip = `${r.ime || ''} ${r.prezime || ''}`.trim();
     const memorandum = `
         <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 30px;">
@@ -834,6 +835,173 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
         body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; color: #000; padding: 20px; }
         p { margin-bottom: 10px; }
     </style></head><body>${memorandum}${sadrzaj}</body></html>`;
+}
+
+// ==================== GEMINI AI SKENIRANJE PASOŠA ====================
+async function skenirajPasoš() {
+    const fileInput = document.getElementById('radSlikaPasoša');
+    const statusEl = document.getElementById('geminiStatus');
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+        toast('⚠️ Prvo izaberi sliku pasoša!', true);
+        return;
+    }
+    if (!GEMINI_API_KEY || GEMINI_API_KEY.includes('UPISI_TVOJ')) {
+        toast('⚠️ Nije podešen Gemini API ključ u kodu!', true);
+        statusEl.style.display = 'block';
+        statusEl.innerHTML = '❌ <strong>Gemini API ključ nije podešen.</strong> Otvori index.html, nađi liniju sa <code>GEMINI_API_KEY</code> i ubaci svoj ključ sa aistudio.google.com/apikey';
+        statusEl.style.background = '#f8d7da';
+        statusEl.style.borderLeftColor = '#dc3545';
+        return;
+    }
+
+    const file = fileInput.files[0];
+    statusEl.style.display = 'block';
+    statusEl.style.background = '#f0f4ff';
+    statusEl.style.borderLeftColor = '#6f42c1';
+    statusEl.innerHTML = '⏳ Kompresujem sliku...';
+
+    try {
+        const compressedBlob = await kompresujSliku(file, 1600);
+        statusEl.innerHTML = '🤖 Gemini čita pasoš... (5–10 sek)';
+
+        const base64 = await blobToBase64(compressedBlob);
+        const extracted = await pozoviGemini(base64, 'image/jpeg');
+
+        if (!extracted || Object.keys(extracted).length === 0) {
+            throw new Error('Gemini nije vratio podatke');
+        }
+
+        popuniFormuIzGemini(extracted);
+        statusEl.innerHTML = '✅ Podaci popunjeni! <strong>Provjeri ispravnost</strong> prije čuvanja.';
+        statusEl.style.background = '#d4edda';
+        statusEl.style.borderLeftColor = '#28a745';
+        toast('✅ Pasoš skeniran — provjeri podatke');
+    } catch (error) {
+        console.error(error);
+        statusEl.innerHTML = '❌ Greška: ' + error.message;
+        statusEl.style.background = '#f8d7da';
+        statusEl.style.borderLeftColor = '#dc3545';
+        toast('Greška: ' + error.message, true);
+    }
+}
+
+function kompresujSliku(file, maxSize = 1600) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+                if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+                else { w = Math.round(w * maxSize / h); h = maxSize; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Kompresija nije uspjela')), 'image/jpeg', 0.85);
+        };
+        img.onerror = () => reject(new Error('Ne mogu učitati sliku'));
+        img.src = URL.createObjectURL(file);
+    });
+}
+
+function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
+
+async function pozoviGemini(base64, mimeType) {
+    const prompt = `Ti si ekspert za čitanje putnih isprava (pasoša i ličnih karata). Analiziraj sliku i izvuci sve podatke.
+
+VAŽNO:
+- Ako slika sadrži MRZ (dva reda slova/brojeva na dnu pasoša), koristi MRZ kao PRIMARNI izvor jer je najtačniji. MRZ datumi su YYMMDD - konvertuj ih u DD.MM.YYYY.
+- Ako nema MRZ, koristi vizuelna polja.
+- Vrati SAMO čist JSON, bez markdown code fences, bez dodatnog teksta.
+
+Polja:
+- ime: ime (given name), velika slova
+- prezime: prezime (surname), velika slova
+- datum_rodenja: DD.MM.YYYY
+- mjesto_rodenja: mjesto i država, npr. "CAIRO, EGYPT"
+- drzavljanstvo: državljanstvo na engleskom, npr. "EGYPTIAN" ili "MONTENEGRIN"
+- pasos: broj pasoša (bez razmaka)
+- mjesto_izdavanja: mjesto/organ izdavanja pasoša
+- datum_izdavanja: DD.MM.YYYY
+- datum_vazenja: DD.MM.YYYY
+- pol: "M" ili "Ž" (na osnovu spola - M za muški, Ž za ženski)
+- roditelji: ime oca i majke ako postoji
+- adresa: adresa ako postoji (češće na ličnoj karti)
+- jmbg: JMBG ako je lična karta
+
+Ako podatak nije vidljiv, stavi null. Ne izmišljaj podatke.
+
+Primjer izlaza:
+{"ime":"AHMED","prezime":"HASSAN","datum_rodenja":"15.03.1985","mjesto_rodenja":"CAIRO, EGYPT","drzavljanstvo":"EGYPTIAN","pasos":"A12345678","mjesto_izdavanja":"CAIRO","datum_izdavanja":"01.02.2024","datum_vazenja":"01.02.2031","pol":"M","roditelji":null,"adresa":null,"jmbg":null}`;
+
+    const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [
+                        { text: prompt },
+                        { inline_data: { mime_type: mimeType, data: base64 } }
+                    ]
+                }],
+                generationConfig: {
+                    temperature: 0.05,
+                    responseMimeType: 'application/json'
+                }
+            })
+        }
+    );
+
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Gemini API ${response.status}: ${errText.substring(0, 200)}`);
+    }
+
+    const result = await response.json();
+    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('Prazan odgovor od Gemini');
+
+    const cleaned = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    return JSON.parse(cleaned);
+}
+
+function popuniFormuIzGemini(d) {
+    const map = {
+        'radIme': d.ime,
+        'radPrezime': d.prezime,
+        'radDatumRodjenja': d.datum_rodenja,
+        'radMjestoRodjenja': d.mjesto_rodenja,
+        'radDrzavljanstvo': d.drzavljanstvo,
+        'radPasos': d.pasos,
+        'radMjestoIzdavanja': d.mjesto_izdavanja,
+        'radDatumIzdavanja': d.datum_izdavanja,
+        'radDatumVazenja': d.datum_vazenja,
+        'radRoditelji': d.roditelji,
+        'radAdresa': d.adresa
+    };
+
+    Object.entries(map).forEach(([id, val]) => {
+        if (val && val !== 'null' && String(val).trim() !== '') {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+        }
+    });
+
+    if (d.pol) {
+        const p = String(d.pol).toUpperCase();
+        document.getElementById('radPol').value = (p.startsWith('Ž') || p.startsWith('F')) ? 'Ž' : 'M';
+    }
 }
 
 // ==================== UTILS ====================
