@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#667eea">
-    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>Dokumenti ☁️</title>
     <link rel="manifest" href="/manifest.json">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -55,12 +54,11 @@
         .badge { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; background: #e9ecef; margin-left: 5px; }
         .preview-frame { width: 100%; height: 65vh; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
         .section-title { margin: 18px 0 8px; font-size: 15px; font-weight: bold; color: #444; border-bottom: 2px solid #eee; padding-bottom: 4px; }
-
-        /* Univerzalni editor */
         .doc-editor-wrap { position: relative; display: inline-block; border: 2px solid #667eea; border-radius: 6px; overflow: auto; max-height: 68vh; background: #fff; }
-        .doc-canvas { position: relative; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-        .doc-field { position: absolute; border: 1px dashed #dc3545; background: rgba(220,53,69,0.10); cursor: move; font-size: 11px; padding: 1px 3px; color: #b00020; white-space: nowrap; user-select: none; }
+        .doc-canvas { position: relative; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); overflow: hidden; }
+        .doc-field { position: absolute; border: 1px dashed #dc3545; background: rgba(220,53,69,0.12); cursor: move; font-size: 11px; padding: 1px 3px; color: #b00020; white-space: nowrap; user-select: none; z-index: 2; }
         .doc-field.selected { border: 2px solid #28a745; background: rgba(40,167,69,0.18); color: #155724; }
+        .doc-bg { position: absolute; top: 12px; left: 24px; right: 24px; bottom: 24px; opacity: 0.35; font-size: 9px; font-family: 'Times New Roman', serif; pointer-events: none; overflow: hidden; z-index: 1; }
         .editor-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
         .editor-toolbar label { font-size: 12px; display: flex; align-items: center; gap: 4px; }
         .editor-toolbar input[type=number], .editor-toolbar input[type=text] { width: 70px; padding: 4px; }
@@ -135,10 +133,7 @@
 <!-- PREVIEW MODAL -->
 <div id="previewModal" class="modal">
     <div class="modal-content wide">
-        <div class="modal-header">
-            <h2 id="previewTitle">📄 Pregled dokumenata</h2>
-            <button onclick="closeModal('previewModal')" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button>
-        </div>
+        <div class="modal-header"><h2 id="previewTitle">📄 Pregled dokumenata</h2><button onclick="closeModal('previewModal')" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button></div>
         <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
             <button onclick="printPreview()" class="btn btn-success">🖨️ Štampaj / Sačuvaj PDF</button>
             <button onclick="downloadPreview()" class="btn btn-primary">⬇️ Preuzmi HTML</button>
@@ -197,31 +192,21 @@
 <!-- UNIVERZALNI DOC EDITOR -->
 <div id="docEditorModal" class="modal">
     <div class="modal-content wide">
-        <div class="modal-header">
-            <h2>⚙️ Uredi dokumente — pozicije, font, bold</h2>
-            <button onclick="closeModal('docEditorModal')" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button>
-        </div>
-        <div class="info-box info-info">
-            💡 Izaberi dokument i polje, prevuci kvadrat na željenu poziciju, podesi veličinu i <strong>Bold</strong>, pa <strong>Sačuvaj</strong>. Sve se pamti u Supabase i koristi pri generisanju.
-        </div>
+        <div class="modal-header"><h2>⚙️ Uredi dokumente — pozicije, font, bold</h2><button onclick="closeModal('docEditorModal')" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button></div>
+        <div class="info-box info-info">💡 U pozadini vidiš fiksni tekst dokumenta. Prevuci crvene kvadrate (podaci radnika) na pravo mjesto, podesi font i sačuvaj.</div>
         <div class="editor-toolbar">
             <select id="docSelect" onchange="renderDocEditor()"></select>
             <select id="fieldSelect" onchange="selectDocField()"></select>
-            <label>Veličina: <input type="number" id="fldSize" step="0.5" min="6" max="40" value="12"></label>
+            <label>Veličina: <input type="number" id="fldSize" step="0.5" min="6" max="40" value="11"></label>
             <label><input type="checkbox" id="fldBold"> Bold</label>
-            <label><input type="checkbox" id="fldItalic"> Italic</label>
-            <label>Poravnanje:
-                <select id="fldAlign"><option value="left">Lijevo</option><option value="center">Centar</option><option value="right">Desno</option></select>
-            </label>
-            <label>Boja: <input type="color" id="fldColor" value="#000000"></label>
-            <label>Širina: <input type="number" id="fldWidth" step="10" min="50" max="800" value="300"></label>
+            <label>Poravnanje: <select id="fldAlign"><option value="left">Lijevo</option><option value="center">Centar</option><option value="right">Desno</option></select></label>
             <button onclick="applyDocField()" class="btn btn-info btn-sm">Primijeni</button>
             <button onclick="resetDocLayout()" class="btn btn-warning btn-sm">Reset dokument</button>
         </div>
         <div id="docEditorArea" class="doc-editor-wrap"></div>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
             <button onclick="saveDocLayouts()" class="btn btn-success">💾 Sačuvaj pozicije</button>
-            <span style="font-size:13px;color:#666;align-self:center;">Pamti se po dokumentu — svaki dokument ima svoj layout.</span>
+            <span style="font-size:13px;color:#666;align-self:center;">Pamti se po dokumentu.</span>
         </div>
     </div>
 </div>
@@ -264,153 +249,155 @@ const TIPOVI_DOK = {
     viza: [{ id: 'viza_obrazac', naziv: 'Zahtjev za vizu (43 polja)' }]
 };
 
-// Definicija polja za svaki HTML dokument (šta se popunjava)
-const DOC_FIELDS = {
-    confirmation: [
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'datum_rodenja', label: 'Datum rođenja', value: r => r.datum_rodenja || '' },
-        { key: 'pasos', label: 'Broj pasoša', value: r => r.pasos || '' },
-        { key: 'adresa', label: 'Adresa', value: r => r.adresa || '' },
-        { key: 'zanimanje', label: 'Zanimanje', value: r => r.zanimanje || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' }
-    ],
-    invitation: [
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'datum_rodenja', label: 'Datum rođenja', value: r => r.datum_rodenja || '' },
-        { key: 'pasos', label: 'Broj pasoša', value: r => r.pasos || '' },
-        { key: 'adresa', label: 'Adresa', value: r => r.adresa || '' },
-        { key: 'zanimanje', label: 'Zanimanje', value: r => r.zanimanje || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' }
-    ],
-    invitation_legal: [
-        { key: 'naziv', label: 'Naziv firme', value: (r,o) => o.naziv || '' },
-        { key: 'adresa_firme', label: 'Adresa firme', value: (r,o) => o.adresa || '' },
-        { key: 'pib', label: 'PIB', value: (r,o) => o.pib || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' },
-        { key: 'jmbg', label: 'JMBG', value: (r,o) => o.jmbg || '' },
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'datum_rodenja', label: 'Datum rođenja', value: r => r.datum_rodenja || '' },
-        { key: 'mjesto_rodenja', label: 'Mjesto rođenja', value: r => r.mjesto_rodenja || '' },
-        { key: 'drzavljanstvo', label: 'Državljanstvo', value: r => r.drzavljanstvo || '' },
-        { key: 'pasos', label: 'Pasoš', value: r => r.pasos || '' },
-        { key: 'mjesto_izdavanja', label: 'Mjesto izdavanja', value: r => r.mjesto_izdavanja || '' },
-        { key: 'datum_izdavanja', label: 'Datum izdavanja', value: r => r.datum_izdavanja || '' },
-        { key: 'datum_vazenja', label: 'Datum važenja', value: r => r.datum_vazenja || '' },
-        { key: 'adresa', label: 'Adresa', value: r => r.adresa || '' },
-        { key: 'ugovor_od', label: 'Ugovor od', value: r => r.ugovor_od || '' },
-        { key: 'ugovor_do', label: 'Ugovor do', value: r => r.ugovor_do || '' },
-        { key: 'trajanje', label: 'Trajanje boravka', value: r => (r.trajanje_boravka || '180') + ' days' },
-        { key: 'kontakt', label: 'Kontakt', value: (r,o) => o.kontakt || o.telefon || '' }
-    ],
-    pozivno: [
-        { key: 'naziv', label: 'Naziv firme', value: (r,o) => o.naziv || '' },
-        { key: 'adresa_firme', label: 'Adresa firme', value: (r,o) => o.adresa || '' },
-        { key: 'pib', label: 'PIB', value: (r,o) => o.pib || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' },
-        { key: 'jmbg', label: 'JMBG', value: (r,o) => o.jmbg || '' },
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'datum_rodenja', label: 'Datum rođenja', value: r => r.datum_rodenja || '' },
-        { key: 'mjesto_rodenja', label: 'Mjesto rođenja', value: r => r.mjesto_rodenja || '' },
-        { key: 'drzavljanstvo', label: 'Državljanstvo', value: r => r.drzavljanstvo || '' },
-        { key: 'pasos', label: 'Pasoš', value: r => r.pasos || '' },
-        { key: 'mjesto_izdavanja', label: 'Mjesto izdavanja', value: r => r.mjesto_izdavanja || '' },
-        { key: 'datum_izdavanja', label: 'Datum izdavanja', value: r => r.datum_izdavanja || '' },
-        { key: 'datum_vazenja', label: 'Datum važenja', value: r => r.datum_vazenja || '' },
-        { key: 'adresa', label: 'Adresa', value: r => r.adresa || '' },
-        { key: 'ugovor_od', label: 'Ugovor od', value: r => r.ugovor_od || '' },
-        { key: 'ugovor_do', label: 'Ugovor do', value: r => r.ugovor_do || '' }
-    ],
-    ponuda: [
-        { key: 'naziv', label: 'Naziv firme', value: (r,o) => o.naziv || '' },
-        { key: 'adresa_firme', label: 'Adresa firme', value: (r,o) => o.adresa || '' },
-        { key: 'pib', label: 'PIB', value: (r,o) => o.pib || '' },
-        { key: 'pdv', label: 'PDV', value: (r,o) => o.pdv || '' },
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'drzavljanstvo', label: 'Državljanstvo', value: r => r.drzavljanstvo || '' },
-        { key: 'pasos', label: 'Pasoš', value: r => r.pasos || '' },
-        { key: 'datum_izdavanja', label: 'Datum izdavanja', value: r => r.datum_izdavanja || '' },
-        { key: 'datum_vazenja', label: 'Datum važenja', value: r => r.datum_vazenja || '' },
-        { key: 'zanimanje', label: 'Zanimanje', value: r => r.zanimanje || '' },
-        { key: 'radno_mjesto', label: 'Radno mjesto', value: r => r.radno_mjesto || '' },
-        { key: 'ugovor_od', label: 'Ugovor od', value: r => r.ugovor_od || '' },
-        { key: 'ugovor_do', label: 'Ugovor do', value: r => r.ugovor_do || '' },
-        { key: 'plata', label: 'Plata', value: r => r.plata || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' }
-    ],
-    izjava_smjestaj: [
-        { key: 'naziv', label: 'Naziv firme', value: (r,o) => o.naziv || '' },
-        { key: 'pib', label: 'PIB', value: (r,o) => o.pib || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' },
-        { key: 'mjesto', label: 'Mjesto', value: (r,o) => o.mjesto || '' },
-        { key: 'jmbg', label: 'JMBG', value: (r,o) => o.jmbg || '' },
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'drzavljanstvo', label: 'Državljanstvo', value: r => r.drzavljanstvo || '' },
-        { key: 'datum_rodenja', label: 'Datum rođenja', value: r => r.datum_rodenja || '' },
-        { key: 'pasos', label: 'Pasoš', value: r => r.pasos || '' },
-        { key: 'mjesto_izdavanja', label: 'Mjesto izdavanja', value: r => r.mjesto_izdavanja || '' },
-        { key: 'datum_izdavanja', label: 'Datum izdavanja', value: r => r.datum_izdavanja || '' },
-        { key: 'datum_vazenja', label: 'Datum važenja', value: r => r.datum_vazenja || '' },
-        { key: 'adresa', label: 'Adresa', value: (r,o) => o.adresa || '' }
-    ],
-    izjava_firma: [
-        { key: 'naziv', label: 'Naziv firme', value: (r,o) => o.naziv || '' },
-        { key: 'ime', label: 'Ime', value: r => r.ime || '' },
-        { key: 'prezime', label: 'Prezime', value: r => r.prezime || '' },
-        { key: 'datum_rodenja', label: 'Datum rođenja', value: r => r.datum_rodenja || '' },
-        { key: 'pasos', label: 'Pasoš', value: r => r.pasos || '' },
-        { key: 'adresa', label: 'Adresa', value: r => r.adresa || '' },
-        { key: 'zanimanje', label: 'Zanimanje', value: r => r.zanimanje || '' },
-        { key: 'plata', label: 'Plata', value: r => r.plata || '' },
-        { key: 'iskustvo', label: 'Iskustvo', value: r => r.iskustvo || '' },
-        { key: 'direktor', label: 'Direktor', value: (r,o) => o.direktor || '' },
-        { key: 'telefon', label: 'Telefon', value: (r,o) => o.telefon || '' }
-    ]
+// Fiksni tekst svakog dokumenta (pozadina) - sa markerima {{key}} za polja
+const DOC_BACKGROUNDS = {
+    confirmation: `
+        <h2 style="text-align:center;margin:15px 0;font-family:Arial;">CONFIRMATION LETTER</h2>
+        <p>To Whom it May Concern</p>
+        <p style="text-align:justify;line-height:1.5;margin-top:12px;">
+            That <strong>{{ime}} {{prezime}}</strong>, born on <strong>{{datum_rodenja}}</strong>, passport number <strong>{{pasos}}</strong> with permanent address in <strong>{{adresa}}</strong>, has been appointed to work in our company on the position of <strong>{{zanimanje}}</strong>. This letter is issued due to regulation of consular affairs and issuance of work permit and can not be used for other purposes. If you need additional information do not hesitate to contact us.
+        </p>
+        <p style="margin-top:20px;">Sincerely,</p>
+        <p style="margin-top:20px;"><strong>{{direktor}}</strong><br>Executive director</p>
+    `,
+    invitation: `
+        <h2 style="text-align:center;margin:10px 0;font-family:Arial;font-size:14px;">INVITATION LETTER OF A LEGAL ENTITY</h2>
+        <h3 style="text-align:center;margin-bottom:10px;font-size:12px;">INVITATION LETTER</h3>
+        <p><strong>{{naziv}} {{adresa_firme}}</strong> (name and headquarters of the legal entity - company)</p>
+        <p>PIB <strong>{{pib}}</strong> which represent <strong>{{direktor}}</strong> (tax identification number) (name and surname of the person authorized for representation)</p>
+        <p>JMBG <strong>{{jmbg}}</strong> hereby invites: (unique identification number)</p>
+        <p>1. <strong>{{ime}} {{prezime}}</strong> born/nee <strong>{{datum_rodenja}}</strong>, <strong>{{mjesto_rodenja}}</strong> citizen of <strong>{{drzavljanstvo}}</strong>,</p>
+        <p>holder of travel document no. <strong>{{pasos}}</strong> issued by <strong>{{mjesto_izdavanja}}</strong>, on the day of <strong>{{datum_izdavanja}}</strong> with an expiration date of <strong>{{datum_vazenja}}</strong>., with residence in <strong>{{adresa}}</strong>, profession <strong>{{zanimanje}}</strong>, employed in <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>In visit ONCE in the period of <strong>{{ugovor_od}}</strong> until <strong>{{ugovor_do}}</strong>, with the fact that the total duration of the appointed person's stay in Montenegro will be <strong>{{trajanje}}</strong>, for the purpose working engagement.</p>
+        <p>The appointee will reside at the address <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>Contact details for all detailed information <strong>{{kontakt}}</strong>.</p>
+        <p>The costs arising from the visitor's stay are borne by: a third person who bears the costs <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>As a person authorized to represent a legal entity, I take full responsibility that, if necessary, I will bear all the costs of the appointed person's stay in Montenegro, including the costs of accommodation and subsistence and the costs of leaving Montenegro.</p>
+        <p>I also undertake that I will fulfill all obligations of the appointee that arise according to the Ministry of Internal Affairs of Montenegro by possibly placing the appointee/s in the Reception Center for foreigners until forced removal from Montenegro.</p>
+        <p style="margin-top:20px;">In the city of {{mjesto}}, {{datum}}.</p>
+        <p><strong>{{direktor}}</strong><br>Executive Director</p>
+    `,
+    invitation_legal: `
+        <h2 style="text-align:center;margin:10px 0;font-family:Arial;">INVITATION LETTER</h2>
+        <p><strong>{{naziv}} {{adresa_firme}}</strong> (company)</p>
+        <p>PIB <strong>{{pib}}</strong> represented by <strong>{{direktor}}</strong></p>
+        <p>JMBG <strong>{{jmbg}}</strong> hereby invites:</p>
+        <p>1. <strong>{{ime}} {{prezime}}</strong> born <strong>{{datum_rodenja}}</strong>, <strong>{{mjesto_rodenja}}</strong> citizen of <strong>{{drzavljanstvo}}</strong>,</p>
+        <p>holder of passport no. <strong>{{pasos}}</strong> issued by <strong>{{mjesto_izdavanja}}</strong>, on <strong>{{datum_izdavanja}}</strong> valid until <strong>{{datum_vazenja}}</strong>, address <strong>{{adresa}}</strong>, occupation <strong>{{zanimanje}}</strong>, employed in <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>Visiting in period <strong>{{ugovor_od}}</strong> – <strong>{{ugovor_do}}</strong>, total stay <strong>{{trajanje}}</strong>, for working engagement.</p>
+        <p>Address of stay: <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>Contact: <strong>{{kontakt}}</strong>.</p>
+        <p>Costs borne by: <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>In <strong>{{mjesto}}</strong>, <strong>{{datum}}</strong>.</p>
+        <p><strong>{{direktor}}</strong><br>Executive Director</p>
+    `,
+    pozivno: `
+        <h2 style="text-align:center;margin:10px 0;font-family:Arial;">POZIVNO PISMO</h2>
+        <p><strong>{{naziv}} {{adresa_firme}}</strong> (firma)</p>
+        <p>PIB <strong>{{pib}}</strong> zastupa <strong>{{direktor}}</strong></p>
+        <p>JMBG <strong>{{jmbg}}</strong> poziva:</p>
+        <p>1. <strong>{{ime}} {{prezime}}</strong> rođen <strong>{{datum_rodenja}}</strong>, <strong>{{mjesto_rodenja}}</strong> državljanin <strong>{{drzavljanstvo}}</strong>,</p>
+        <p>putna isprava br. <strong>{{pasos}}</strong> izdata u <strong>{{mjesto_izdavanja}}</strong>, dana <strong>{{datum_izdavanja}}</strong> važi do <strong>{{datum_vazenja}}</strong>, adresa <strong>{{adresa}}</strong>, zanimanje <strong>{{zanimanje}}</strong>, zaposlen u <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>Posjeta u periodu <strong>{{ugovor_od}}</strong> – <strong>{{ugovor_do}}</strong>, ukupno <strong>{{trajanje}}</strong>, radi radnog angažovanja.</p>
+        <p>Adresa boravka: <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>Kontakt: <strong>{{kontakt}}</strong>.</p>
+        <p>Troškove snosi: <strong>{{naziv}} {{adresa_firme}}</strong>.</p>
+        <p>U <strong>{{mjesto}}</strong>, <strong>{{datum}}</strong>.</p>
+        <p><strong>{{direktor}}</strong><br>Izvršni direktor</p>
+    `,
+    ponuda: `
+        <p>Po odluci menadžmenta preduzeća dana {{datum}} godine zaključuje se :</p>
+        <h2 style="text-align:center;margin:12px 0;font-family:Arial;">PONUDA O RADU</h2>
+        <p><strong>{{naziv}}, {{adresa_firme}}, PIB: {{pib}}, PDV: {{pdv}}</strong>, kao poslodavac (u daljem tekstu Poslodavac), s jedne strane</p>
+        <p style="text-align:center;">i</p>
+        <p><strong>{{ime}} {{prezime}}</strong>, državljanin {{drzavljanstvo}}, sa brojem pasoša <strong>{{pasos}}</strong> izdatim <strong>{{datum_izdavanja}}</strong> godine sa rokom važenja do <strong>{{datum_vazenja}}</strong> godine, kao zaposleni (u daljem tekstu Zaposleni) sa druge strane.</p>
+        <p><strong>Član 1.</strong></p>
+        <p><strong>{{naziv}}</strong> planira da zasnuje radni odnos sa <strong>{{ime}} {{prezime}}</strong>, državljaninom {{drzavljanstvo}}, sa prijavljenim boravkom u {{mjesto}}, u sklopu hotela sa nivoom kvalifikacije obrazovanja I i II.</p>
+        <p>Zaposleni će obavljati poslove <strong>{{zanimanje}}</strong> u {{radno_mjesto}}, sa svim aktivnostima koje se odnose na ovo radno mjesto.</p>
+        <p><strong>Član 2.</strong></p>
+        <p>Zaposleni i Poslodavac prihvataju sva prava, obaveze i odgovornosti utvrđene zakonom.</p>
+        <p><strong>Član 3.</strong></p>
+        <p>Zaposleni zasniva radni odnos na određeno vrijeme u trajanju od <strong>{{ugovor_od}}</strong> godine do <strong>{{ugovor_do}}</strong> godine, a u periodu od dana dobijanja radne dozvole za privremeni boravak.</p>
+        <p><strong>Član 4.</strong></p>
+        <p>Zaposleni će obavljati poslove u {{mjesto}}.</p>
+        <p><strong>Član 5.</strong></p>
+        <p>Zaposleni zasniva radni odnos sa punim radnim vremenom u trajanju od 8 časova dnevno.</p>
+        <p><strong>Član 6.</strong></p>
+        <p>Radno vrijeme iznosi 40 časova nedeljno i raspoređuje se na sledeći način : osam časova dnevno od 08:00 do 16:00 časova jednokratno.</p>
+        <div style="page-break-before: always;"></div>
+        <p><strong>Član 7.</strong></p><p>Zaposleni ima pravo na odmor u toku dnevnog rada u trajanju od 30 minuta.</p>
+        <p><strong>Član 8.</strong></p><p>Zaposleni ima, u skladu sa zakonom i kolektivnim ugovorom, pravo na korišćenje nedeljnog i godišnjeg odmora.</p>
+        <p><strong>Član 9.</strong></p><p>Zarada Zaposlenog utvrđuje se na osnovu dogovora sa poslodavcem, imajući u vidu kriterijume utvrđene zakonom i kolektivnim ugovorom.</p>
+        <p>Zaposlenom pripada mjesečna zarada u iznosu od <strong>{{plata}},00 EUR</strong>.</p>
+        <p>Poslodavac se obavezuje da Zaposlenom najmanje jedanput mjesečno izvrši obračun zarade u skladu sa zakonom i isplati Zaposlenom neto zaradu i to najkasnije do 5-og dana svakog mjeseca.</p>
+        <p><strong>Član 10.</strong></p><p>Zaposleni ima pravo na naknadu zarade u visini odredjeno Opštim kolektivnim ugovorom, za dane praznika u kojima se ne radi, za vrijeme godišnjeg odmora, plaćenog odsustva i slično.</p>
+        <p><strong>Član 11.</strong></p><p>Poslodavac se obavezuje da obezbijedi i sprovodi zaštitu na radu u skladu sa zakonom, propisanim mjerama i normativima zaštite na radu, odnosno kolektivnim ugovorom.</p>
+        <p><strong>Član 12.</strong></p><p>Zaposleni podliježe disciplinskoj odgovornosti u skladu sa zakonom.</p>
+        <p><strong>Član 13.</strong></p><p>Ako Zaposleni u radu, odnosno u vezi sa radom, namjerom ili iz krajnje nepažnje prouzrokuje štetu Poslodavcu, dužan je štetu nadoknaditi, u skladu sa zakonom i kolektivnim ugovorom.</p>
+        <p><strong>Član 14.</strong></p><p>Poslodavac se obavezuje da odmah po postupanju Zaposlenog na rad podnese propisane prijave i uplaćuje propisane doprinose na zaradu.</p>
+        <p><strong>Član 15.</strong></p><p>Poslodavac se obavezuje da za slučaj prestanka radnog odnosa Zaposlenom vrati uredno popunjenu radnu knjižicu.</p>
+        <p><strong>Član 16.</strong></p><p>Ova ponuda je sačinjena u dva primjerka od kojih svaka strana zadržava po dva, a jedan primjerak se prilaže Ministarstvu unutrašnjih poslova u svrhu dobijanja dozvole za privremeni boravak i rad Zaposlenog.</p>
+        <p style="margin-top:20px;">Zaposleni<br><strong>{{ime}} {{prezime}}</strong></p>
+        <p style="margin-top:15px;">Poslodavac/Direktor<br><strong>{{direktor}}</strong></p>
+    `,
+    izjava_smjestaj: `
+        <h2 style="text-align:center;margin:15px 0;font-family:Arial;">IZJAVA</h2>
+        <p>Kojom <strong>{{naziv}}</strong>, PIB: {{pib}}, a kojeg zastupa Izvršni direktor <strong>{{direktor}}</strong>, iz {{mjesto}}, JMBG: {{jmbg}},</p>
+        <h3 style="text-align:center;margin:20px 0;">IZJAVLJUJEM DA</h3>
+        <p><strong>{{ime}} {{prezime}}</strong>, državljanin/ka <strong>{{drzavljanstvo}}</strong>, rođen/a dana <strong>{{datum_rodenja}}</strong> godine, sa pasošem broj <strong>{{pasos}}</strong>, izdatim od strane <strong>{{mjesto_izdavanja}}</strong>, dana <strong>{{datum_izdavanja}}</strong> godine, koja važi do <strong>{{datum_vazenja}}</strong> godine,</p>
+        <p>stanuje u mom stanu na adresi <strong>{{adresa}}</strong>,</p>
+        <p>i ovim potvrđujem da je navedeno lice stambeno obezbijeđeno (bez novčane nadoknade).</p>
+        <p>Ova izjava se koristi za regulisanje boravka i u druge svrhe se ne može koristiti.</p>
+        <p style="text-align:right;margin-top:30px;"><strong>DAVALAC IZJAVE</strong></p>
+    `,
+    izjava_firma: `
+        <h2 style="text-align:center;margin:15px 0;font-family:Arial;">IZJAVA</h2>
+        <p>Firma {{naziv}}, koja posluje u oblasti ugostiteljstva, zapošljava radnike, u zavisnosti od sezone. Zaposleni su trenutno pretežno državljani zemalja bivše Jugoslavije: Crne Gore, Srbije, Bosne i Hercegovine i Sjeverne Makedonije.</p>
+        <p>Ovim putem potvrđujemo da je <strong>{{ime}} {{prezime}}</strong>, rođen {{datum_rodenja}} godine, broj pasoša <strong>{{pasos}}</strong>, sa stalnom adresom {{adresa}}, imenovan da radi u našoj kompaniji na poziciji <strong>{{zanimanje}}</strong>.</p>
+        <p>Vrijeme Trajanja ugovora Godinu dana i planirana plata: {{plata}} eura</p>
+        <p>Radno iskustvo: {{iskustvo}}</p>
+        <p>Ova izjava se izdaje u svrhu regulisanja konzularnih poslova i dobijanja radne dozvole i ne može se koristiti u druge svrhe. Ukoliko su vam potrebne dodatne informacije, slobodno nas kontaktirajte.</p>
+        <p style="text-align:right;margin-top:20px;"><strong>S poštovanjem,</strong><br><br>{{direktor}}<br>Izvršni direktor / Executive Director<br>Telefon: {{telefon}}</p>
+    `
 };
 
-// Default layout (u procentima stranice A4: x% i y%, 0-100)
+// Definicija polja za editor (samo ključevi koji se pomjeraju)
+function getDocFields(docId) {
+    const bg = DOC_BACKGROUNDS[docId] || '';
+    const re = /\{\{([a-zA-Z0-9_]+)\}\}/g;
+    const keys = new Set();
+    let m;
+    while ((m = re.exec(bg)) !== null) keys.add(m[1]);
+    return Array.from(keys).map(k => ({ key: k, label: k }));
+}
+
 function getDefaultLayout(docId) {
-    const fields = DOC_FIELDS[docId] || [];
+    const fields = getDocFields(docId);
     const layout = {};
-    const startY = 15, stepY = 6;
     fields.forEach((f, i) => {
-        layout[f.key] = {
-            x: 10,
-            y: startY + (i % 12) * stepY,
-            size: 12,
-            bold: f.key === 'ime' || f.key === 'prezime',
-            italic: false,
-            align: 'left',
-            color: '#000000',
-            width: 40
-        };
+        layout[f.key] = { x: 10, y: 10 + (i % 15) * 5, size: 11, bold: false, align: 'left' };
     });
     return layout;
 }
 
-var docLayouts = {}; // docId -> layout
+var docLayouts = {};
 var currentDocId = 'confirmation';
 var selectedDocFieldKey = null;
 
-// ==================== STORAGE & UPLOAD ====================
+// ==================== STORAGE ====================
 async function loadFromCloud() {
     loadLocal();
     if (!supabaseClient) return;
     try {
         const { data: result, error } = await supabaseClient.from('dokumenti_data').select('*').eq('id', 1).maybeSingle();
-        if (error) { console.warn(error.message); return; }
+        if (error) return;
         if (result && result.podaci) { data = result.podaci; saveLocal(); }
-    } catch(e) { console.warn(e); }
+    } catch(e) {}
 }
 async function saveToCloud() {
     saveLocal();
     if (!supabaseClient) return;
-    try { await supabaseClient.from('dokumenti_data').upsert({ id: 1, podaci: data }); } catch(e) { console.warn(e); }
+    try { await supabaseClient.from('dokumenti_data').upsert({ id: 1, podaci: data }); } catch(e) {}
 }
 function loadLocal() { try { var s = localStorage.getItem('dokumenti_data'); if (s) { var p = JSON.parse(s); if (p && Array.isArray(p.objekti)) data = p; } } catch(e) {} }
 function saveLocal() { try { localStorage.setItem('dokumenti_data', JSON.stringify(data)); } catch(e) {} }
@@ -420,13 +407,13 @@ async function loadDocLayouts() {
         docLayouts = JSON.parse(JSON.stringify(data.docLayouts));
     } else {
         docLayouts = {};
-        Object.keys(DOC_FIELDS).forEach(docId => { docLayouts[docId] = getDefaultLayout(docId); });
+        Object.keys(DOC_BACKGROUNDS).forEach(id => { docLayouts[id] = getDefaultLayout(id); });
     }
 }
 async function saveDocLayouts() {
     data.docLayouts = JSON.parse(JSON.stringify(docLayouts));
     await saveToCloud();
-    toast('✅ Pozicije dokumenata sačuvane');
+    toast('✅ Pozicije sačuvane');
 }
 
 function kompresujSliku(file, maxSize = 1200, quality = 0.82) {
@@ -456,19 +443,18 @@ function kompresujSliku(file, maxSize = 1200, quality = 0.82) {
     });
 }
 async function uploadPasoš(file, radnikId) {
-    const fallbackDataUrl = await kompresujSliku(file, 1200, 0.82);
-    if (!supabaseClient) return fallbackDataUrl;
+    const fallback = await kompresujSliku(file);
+    if (!supabaseClient) return fallback;
     try {
         const fileName = `${radnikId}_${Date.now()}.jpg`;
-        const blob = await (await fetch(fallbackDataUrl)).blob();
-        const { error: uploadError } = await supabaseClient.storage.from('pasosi').upload(fileName, blob, { contentType: 'image/jpeg' });
-        if (uploadError) throw uploadError;
-        const { data: publicUrl } = supabaseClient.storage.from('pasosi').getPublicUrl(fileName);
-        return publicUrl.publicUrl || fallbackDataUrl;
-    } catch (error) { return fallbackDataUrl; }
+        const blob = await (await fetch(fallback)).blob();
+        await supabaseClient.storage.from('pasosi').upload(fileName, blob, { contentType: 'image/jpeg' });
+        const { data: pu } = supabaseClient.storage.from('pasosi').getPublicUrl(fileName);
+        return pu.publicUrl || fallback;
+    } catch(e) { return fallback; }
 }
 
-// ==================== INIT / LOGIN ====================
+// ==================== INIT ====================
 window.login = function() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appContent').style.display = 'block';
@@ -492,14 +478,14 @@ function renderObjekti() {
     if (data.objekti.length === 0) { c.innerHTML = '<div class="no-data">Nema objekata. Kliknite "+ Novi objekat".</div>'; return; }
     let html = '<div class="grid">';
     data.objekti.forEach(o => {
-        const brRadnika = (o.radnici || []).length;
+        const br = (o.radnici || []).length;
         html += `<div class="card" onclick="otvoriObjekt('${o.id}')">
             <div class="actions" onclick="event.stopPropagation()">
                 <button class="btn btn-sm btn-warning" onclick="urediObjekt('${o.id}')">✏️</button>
                 <button class="btn btn-sm btn-danger" onclick="obrisiObjekt('${o.id}')">🗑</button>
             </div>
             <h3>🏢 ${o.naziv}</h3>
-            <div style="font-size: 13px; color: #666;">${o.adresa || ''}<br>PIB: ${o.pib || '-'}<br>👥 ${brRadnika} radnika</div>
+            <div style="font-size:13px;color:#666;">${o.adresa || ''}<br>PIB: ${o.pib || '-'}<br>👥 ${br} radnika</div>
         </div>`;
     });
     c.innerHTML = html + '</div>';
@@ -510,8 +496,8 @@ function renderFolderi() {
     if (!o) { aktivniObjektId = null; renderMain(); return; }
     let html = `<div class="breadcrumb"><a onclick="idiNaObjekte()">🏢 Objekti</a> › <b>${o.naziv}</b></div><div class="grid">`;
     FOLDERI.forEach(f => {
-        const brDok = (o.radnici || []).filter(r => r.dokumenti && r.dokumenti[f.id]).length;
-        html += `<div class="card" onclick="otvoriFolder('${f.id}')" style="border-left-color: ${f.boja};"><h3>${f.naziv}</h3><div style="font-size: 13px; color: #666;">👥 ${brDok} radnika sa dokumentima</div></div>`;
+        const br = (o.radnici || []).filter(r => r.dokumenti && r.dokumenti[f.id]).length;
+        html += `<div class="card" onclick="otvoriFolder('${f.id}')" style="border-left-color:${f.boja};"><h3>${f.naziv}</h3><div style="font-size:13px;color:#666;">👥 ${br} radnika sa dokumentima</div></div>`;
     });
     c.innerHTML = html + '</div>';
 }
@@ -520,22 +506,22 @@ function renderRadnici() {
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     const f = FOLDERI.find(x => x.id === aktivniFolder);
     let html = `<div class="breadcrumb"><a onclick="idiNaObjekte()">🏢 Objekti</a> › <a onclick="idiNaFoldere()">${o.naziv}</a> › <b>${f.naziv}</b></div>`;
-    html += '<div style="margin-bottom: 15px; display: flex; gap: 8px; flex-wrap: wrap;"><button onclick="showUvoz()" class="btn btn-primary">📥 Uvezi radnike iz Excela</button><button onclick="dodajRadnikaRucno()" class="btn btn-success">+ Dodaj ručno</button></div>';
+    html += '<div style="margin-bottom:15px;display:flex;gap:8px;flex-wrap:wrap;"><button onclick="showUvoz()" class="btn btn-primary">📥 Uvezi iz Excela</button><button onclick="dodajRadnikaRucno()" class="btn btn-success">+ Dodaj ručno</button></div>';
     if (!o.radnici || o.radnici.length === 0) html += '<div class="no-data">Nema radnika.</div>';
     else {
         o.radnici.forEach((r, idx) => {
-            const imaDok = r.dokumenti && r.dokumenti[aktivniFolder];
+            const ima = r.dokumenti && r.dokumenti[aktivniFolder];
             html += `<div class="radnik-card">
-                <div class="radnik-info" onclick="generisiDokumente(${idx})" style="display:flex; align-items:center; gap:10px;">
-                    ${r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 5px; border: 1px solid #ddd;">` : `<div style="width: 40px; height: 40px; background: #eee; border-radius: 5px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#999;">Nema</div>`}
+                <div class="radnik-info" onclick="generisiDokumente(${idx})" style="display:flex;align-items:center;gap:10px;">
+                    ${r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="width:40px;height:40px;object-fit:cover;border-radius:5px;border:1px solid #ddd;">` : `<div style="width:40px;height:40px;background:#eee;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;">Nema</div>`}
                     <div>
                         <strong>${r.ime || ''} ${r.prezime || ''}</strong>
                         <small>Pasoš: ${r.pasos || '-'} | ${r.zanimanje || '-'} | ${r.mjesto_rodenja || '-'}${r.djeca && r.djeca.length ? ' | 👶 ' + r.djeca.length : ''}</small>
-                        ${imaDok ? '<span class="badge" style="background:#d4edda;color:#155724;">✅ Ima dokumente</span>' : '<span class="badge" style="background:#fff3cd;color:#856404;">⚠️ Nema dokumenata</span>'}
+                        ${ima ? '<span class="badge" style="background:#d4edda;color:#155724;">✅ Ima dokumente</span>' : '<span class="badge" style="background:#fff3cd;color:#856404;">⚠️ Nema</span>'}
                         ${r.tip_vize ? `<span class="badge" style="background:#e2e3ff;color:#3d3db3;">${r.tip_vize}</span>` : ''}
                     </div>
                 </div>
-                <div style="display: flex; gap: 5px;">
+                <div style="display:flex;gap:5px;">
                     <button onclick="generisiDokumente(${idx})" class="btn btn-sm btn-info">📄 Generiši</button>
                     <button onclick="urediRadnika(${idx})" class="btn btn-sm btn-warning">✏️</button>
                     <button onclick="obrisiRadnika(${idx})" class="btn btn-sm btn-danger">🗑</button>
@@ -573,7 +559,7 @@ function urediObjekt(id) {
     document.getElementById('objMjesto').value = o.mjesto || '';
     document.getElementById('objKontakt').value = o.kontakt || '';
     document.getElementById('objInfo').value = o.info || '';
-    if (o.logo) document.getElementById('objLogoPreview').innerHTML = `<img src="${o.logo}" style="max-height: 80px;">`;
+    if (o.logo) document.getElementById('objLogoPreview').innerHTML = `<img src="${o.logo}" style="max-height:80px;">`;
     showModal('objektModal');
 }
 async function sacuvajObjekt() {
@@ -592,7 +578,7 @@ async function sacuvajObjekt() {
 function ucitajLogo(event) {
     const file = event.target.files[0]; if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => { document.getElementById('objLogoPreview').innerHTML = `<img src="${e.target.result}" style="max-height: 80px;">`; };
+    reader.onload = (e) => { document.getElementById('objLogoPreview').innerHTML = `<img src="${e.target.result}" style="max-height:80px;">`; };
     reader.readAsDataURL(file);
 }
 async function obrisiObjekt(id) {
@@ -612,9 +598,9 @@ function normalizujDatum(v) {
     if (!v) return '';
     let s = String(v).trim().replace(/[^\d\/\-\.]/g, '');
     if (!s) return String(v).trim();
-    let parts = s.split(/[\/\-\.]+/).filter(x => x !== '');
-    if (parts.length === 3) {
-        let d = parts[0].padStart(2, '0'), m = parts[1].padStart(2, '0'), y = parts[2];
+    let p = s.split(/[\/\-\.]+/).filter(x => x !== '');
+    if (p.length === 3) {
+        let d = p[0].padStart(2, '0'), m = p[1].padStart(2, '0'), y = p[2];
         if (y.length === 2) y = '20' + y;
         return `${d}.${m}.${y}`;
     }
@@ -635,7 +621,6 @@ function parsirajUvoz() {
 
     const prva = (linije[0] || '').toLowerCase();
     if (prva.includes('ime') && prva.includes('prezime') && (prva.includes('pasoš') || prva.includes('pasos'))) {
-        // Excel zaglavlje
         const zag = prva.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.trim().replace(/^"|"$/g, ''));
         const find = (fn) => zag.findIndex(h => fn(h));
         const idx = {
@@ -683,56 +668,55 @@ function parsirajUvoz() {
         trenutniUvoz = radnici; prikaziUvozPreview(); return;
     }
 
-    // Copy-paste
-    function uzmiVrijednost(dij) { for (let i = 1; i < dij.length; i++) if (dij[i] && dij[i].trim()) return dij[i].trim(); return ''; }
-    function uzmiSve(dij) { return dij.slice(1).map(x => (x || '').trim()).filter(x => x); }
+    function uzmiVrij(d) { for (let i = 1; i < d.length; i++) if (d[i] && d[i].trim()) return d[i].trim(); return ''; }
+    function uzmiSve(d) { return d.slice(1).map(x => (x || '').trim()).filter(x => x); }
     linije.forEach(linija => {
         if (!linija.trim()) return;
         const cols = linija.split('\t').map(x => (x || '').trim());
         const kljuc = (cols[0] || '').toLowerCase().replace(/[\(\):\.,\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
         if (!kljuc || kljuc === 'applicant' || kljuc.startsWith('child') || kljuc.startsWith('1 child')) return;
-        const vrijednost = uzmiVrijednost(cols);
+        const vrijed = uzmiVrij(cols);
         const sve = uzmiSve(cols);
         const jeName = /^(name|ime)(\s|$)/.test(kljuc) && !kljuc.includes('father') && !kljuc.includes('mother') && !kljuc.includes('spouse') && !kljuc.includes('company') && !kljuc.includes('employer');
         const jeSurname = kljuc.includes('surname') && !kljuc.includes('spouse') && !kljuc.includes('spuoses') && !kljuc.includes('spuses');
         if (jeName) {
             if (trenutni && (trenutni.ime || (trenutni.prezime && trenutni.pasos))) { finalizujRadnika(trenutni); radnici.push(trenutni); trenutni = {}; }
             if (!trenutni) trenutni = {};
-            trenutni.ime = vrijednost;
+            trenutni.ime = vrijed;
             if (sve.length > 1 && !trenutni.zanimanje) trenutni.zanimanje = sve.slice(1).join(' ').trim();
             return;
         }
         if (jeSurname) {
             if (trenutni && trenutni.prezime && (trenutni.ime || trenutni.pasos)) { finalizujRadnika(trenutni); radnici.push(trenutni); trenutni = {}; }
             if (!trenutni) trenutni = {};
-            trenutni.prezime = vrijednost;
+            trenutni.prezime = vrijed;
             return;
         }
         if (!trenutni) trenutni = {};
-        if (kljuc.includes('job') || kljuc.includes('position') || kljuc.includes('occupation') || kljuc.includes('zanimanje')) { if (vrijednost && !trenutni.zanimanje) trenutni.zanimanje = vrijednost; }
-        else if (kljuc.includes('place of birth')) trenutni.mjesto_rodenja = vrijednost;
-        else if (kljuc.includes('addr') || kljuc.includes('adresa')) trenutni.adresa = vrijednost;
+        if (kljuc.includes('job') || kljuc.includes('position') || kljuc.includes('occupation')) { if (vrijed && !trenutni.zanimanje) trenutni.zanimanje = vrijed; }
+        else if (kljuc.includes('place of birth')) trenutni.mjesto_rodenja = vrijed;
+        else if (kljuc.includes('addr') || kljuc.includes('adresa')) trenutni.adresa = vrijed;
         else if (kljuc.includes('practical experience') || kljuc.includes('working outside')) trenutni.iskustvo = sve.join(' | ');
-        else if (kljuc.includes('place of passport issuance') || kljuc.includes('passport issuing')) trenutni.mjesto_izdavanja = vrijednost;
-        else if (kljuc.includes('passport number') || kljuc.includes('no of passport')) trenutni.pasos = vrijednost.replace(/\s+/g, '');
-        else if (kljuc.includes('contact person') || kljuc.includes('kontakt osoba')) trenutni.kontakt_osoba = vrijednost;
-        else if (kljuc.includes('nominated workplace') || kljuc.includes('workplace') || kljuc.includes('radno mjesto')) trenutni.radno_mjesto = vrijednost;
-        else if (kljuc.includes('name of father')) trenutni.roditelji = vrijednost;
-        else if (kljuc.includes('mother')) trenutni.roditelji = (trenutni.roditelji ? trenutni.roditelji + ' / ' : '') + vrijednost;
-        else if (kljuc.includes('date of birth') && !kljuc.includes('spouse') && !kljuc.includes('spuses') && !kljuc.includes('children')) trenutni.datum_rodenja = normalizujDatum(vrijednost);
-        else if (kljuc.includes('current nationality')) trenutni.drzavljanstvo = vrijednost;
-        else if (kljuc.includes('original nationality')) trenutni.originalno_drzavljanstvo = vrijednost;
-        else if (kljuc.includes('date of issue')) trenutni.datum_izdavanja = normalizujDatum(vrijednost);
-        else if (kljuc.includes('passport expiry') || kljuc.includes('valid until')) trenutni.datum_vazenja = normalizujDatum(vrijednost);
-        else if (kljuc.includes('spuoses first name') || kljuc.includes('spuses first name') || kljuc.includes('spouses first name')) trenutni.supruznik_ime = vrijednost;
-        else if (kljuc.includes('surname spuoses') || kljuc.includes('surname spuses') || kljuc.includes('spouses family name')) { if (vrijednost) trenutni.supruznik_prezime = vrijednost; }
-        else if (kljuc.includes('family name at birth')) trenutni.supruznik_prezime_rodenja = vrijednost;
-        else if (kljuc.includes('spuses date of birth') || (kljuc.includes('spouse') && kljuc.includes('date of birth'))) trenutni.supruznik_datum_rodenja = normalizujDatum(vrijednost);
-        else if (kljuc.includes('spouses place of birth')) trenutni.supruznik_mjesto_rodenja = vrijednost;
+        else if (kljuc.includes('place of passport issuance') || kljuc.includes('passport issuing')) trenutni.mjesto_izdavanja = vrijed;
+        else if (kljuc.includes('passport number') || kljuc.includes('no of passport')) trenutni.pasos = vrijed.replace(/\s+/g, '');
+        else if (kljuc.includes('contact person')) trenutni.kontakt_osoba = vrijed;
+        else if (kljuc.includes('nominated workplace') || kljuc.includes('workplace')) trenutni.radno_mjesto = vrijed;
+        else if (kljuc.includes('name of father')) trenutni.roditelji = vrijed;
+        else if (kljuc.includes('mother')) trenutni.roditelji = (trenutni.roditelji ? trenutni.roditelji + ' / ' : '') + vrijed;
+        else if (kljuc.includes('date of birth') && !kljuc.includes('spouse') && !kljuc.includes('spuses') && !kljuc.includes('children')) trenutni.datum_rodenja = normalizujDatum(vrijed);
+        else if (kljuc.includes('current nationality')) trenutni.drzavljanstvo = vrijed;
+        else if (kljuc.includes('original nationality')) trenutni.originalno_drzavljanstvo = vrijed;
+        else if (kljuc.includes('date of issue')) trenutni.datum_izdavanja = normalizujDatum(vrijed);
+        else if (kljuc.includes('passport expiry') || kljuc.includes('valid until')) trenutni.datum_vazenja = normalizujDatum(vrijed);
+        else if (kljuc.includes('spuoses first name') || kljuc.includes('spuses first name') || kljuc.includes('spouses first name')) trenutni.supruznik_ime = vrijed;
+        else if (kljuc.includes('surname spuoses') || kljuc.includes('surname spuses') || kljuc.includes('spouses family name')) { if (vrijed) trenutni.supruznik_prezime = vrijed; }
+        else if (kljuc.includes('family name at birth')) trenutni.supruznik_prezime_rodenja = vrijed;
+        else if (kljuc.includes('spuses date of birth') || (kljuc.includes('spouse') && kljuc.includes('date of birth'))) trenutni.supruznik_datum_rodenja = normalizujDatum(vrijed);
+        else if (kljuc.includes('spouses place of birth')) trenutni.supruznik_mjesto_rodenja = vrijed;
         else if (kljuc.includes('clidren') && kljuc.includes('name')) trenutni._djeca_imena = sve;
         else if (kljuc.includes('clidren') && kljuc.includes('date of birth')) trenutni._djeca_datumi = sve.map(d => normalizujDatum(d));
         else if (kljuc.includes('clidren') && kljuc.includes('place of birth')) trenutni._djeca_mjesta = sve;
-        else if (kljuc.includes('phone number')) trenutni.telefon = ocistiTelefon(vrijednost);
+        else if (kljuc.includes('phone number')) trenutni.telefon = ocistiTelefon(vrijed);
     });
     if (trenutni && (trenutni.ime || trenutni.prezime || trenutni.pasos)) { finalizujRadnika(trenutni); radnici.push(trenutni); }
     trenutniUvoz = radnici; prikaziUvozPreview();
@@ -748,10 +732,10 @@ function finalizujRadnika(r) {
         delete r._djeca_imena; delete r._djeca_datumi; delete r._djeca_mjesta;
     }
     if (r.ime && r.prezime) {
-        const imeParts = r.ime.trim().split(/\s+/), prezParts = r.prezime.trim().split(/\s+/);
-        if (imeParts.length > prezParts.length && imeParts.slice(-prezParts.length).join(' ').toUpperCase() === prezParts.join(' ').toUpperCase()) r.ime = imeParts.slice(0, -prezParts.length).join(' ');
+        const ip = r.ime.trim().split(/\s+/), pp = r.prezime.trim().split(/\s+/);
+        if (ip.length > pp.length && ip.slice(-pp.length).join(' ').toUpperCase() === pp.join(' ').toUpperCase()) r.ime = ip.slice(0, -pp.length).join(' ');
     }
-    if (!r.prezime && r.ime && r.ime.trim().split(/\s+/).length > 1) { const parts = r.ime.trim().split(/\s+/); r.prezime = parts.pop(); r.ime = parts.join(' '); }
+    if (!r.prezime && r.ime && r.ime.trim().split(/\s+/).length > 1) { const p = r.ime.trim().split(/\s+/); r.prezime = p.pop(); r.ime = p.join(' '); }
     if (r.supruznik_ime && r.supruznik_prezime) {
         const sp = r.supruznik_ime.trim().split(/\s+/), szp = r.supruznik_prezime.trim().split(/\s+/);
         if (sp.length > szp.length && sp.slice(-szp.length).join(' ').toUpperCase() === szp.join(' ').toUpperCase()) r.supruznik_ime = sp.slice(0, -szp.length).join(' ');
@@ -768,13 +752,11 @@ function finalizujRadnika(r) {
 function prikaziUvozPreview() {
     const radnici = trenutniUvoz;
     if (radnici.length === 0) { document.getElementById('uvozPreview').innerHTML = '<div class="info-box info-danger">❌ Nisam prepoznao nijednog radnika.</div>'; return; }
-    let html = `<div class="info-box info-success">✅ Prepoznato <strong>${radnici.length}</strong> radnika:</div><div style="overflow-x:auto;"><table><thead><tr><th>Ime</th><th>Prezime</th><th>Pasoš</th><th>Rođen</th><th>Zanimanje</th><th>Supružnik</th><th>Djeca</th><th>Tip vize</th></tr></thead><tbody>`;
+    let html = `<div class="info-box info-success">✅ Prepoznato <strong>${radnici.length}</strong> radnika:</div><div style="overflow-x:auto;"><table><thead><tr><th>Ime</th><th>Prezime</th><th>Pasoš</th><th>Rođen</th><th>Zanimanje</th><th>Tip vize</th></tr></thead><tbody>`;
     radnici.forEach(r => {
-        const sup = r.supruznik_ime ? `${r.supruznik_ime} ${r.supruznik_prezime || ''}`.trim() : '-';
-        const dj = r.djeca && r.djeca.length ? r.djeca.map(d => d.ime).join(', ') : '-';
-        html += `<tr><td>${r.ime || '-'}</td><td>${r.prezime || '-'}</td><td>${r.pasos || '-'}</td><td>${r.datum_rodenja || '-'}</td><td>${r.zanimanje || '-'}</td><td>${sup}</td><td>${dj}</td><td>${r.tip_vize || '-'}</td></tr>`;
+        html += `<tr><td>${r.ime || '-'}</td><td>${r.prezime || '-'}</td><td>${r.pasos || '-'}</td><td>${r.datum_rodenja || '-'}</td><td>${r.zanimanje || '-'}</td><td>${r.tip_vize || '-'}</td></tr>`;
     });
-    html += `</tbody></table></div><button onclick="potvrdiUvoz()" class="btn btn-success" style="width: 100%; padding: 12px; margin-top: 15px;">✅ Dodaj ${radnici.length} radnika</button>`;
+    html += `</tbody></table></div><button onclick="potvrdiUvoz()" class="btn btn-success" style="width:100%;padding:12px;margin-top:15px;">✅ Dodaj ${radnici.length} radnika</button>`;
     document.getElementById('uvozPreview').innerHTML = html;
 }
 async function potvrdiUvoz() {
@@ -791,12 +773,12 @@ async function potvrdiUvoz() {
 }
 
 // ==================== RADNIK CRUD ====================
-function serijalizujDjecu(djeca) { if (!djeca || !djeca.length) return ''; return djeca.map(d => `${d.ime || ''} | ${d.datum_rodenja || ''} | ${d.mjesto_rodenja || ''}`.trim()).join('\n'); }
-function parsirajDjecaTekst(tekst) {
-    if (!tekst || !tekst.trim()) return [];
-    return tekst.split(/\r?\n/).map(linija => {
-        if (!linija.trim()) return null;
-        const d = linija.split('|').map(x => x.trim());
+function serijalizujDjecu(dj) { if (!dj || !dj.length) return ''; return dj.map(d => `${d.ime || ''} | ${d.datum_rodenja || ''} | ${d.mjesto_rodenja || ''}`.trim()).join('\n'); }
+function parsirajDjecaTekst(t) {
+    if (!t || !t.trim()) return [];
+    return t.split(/\r?\n/).map(l => {
+        if (!l.trim()) return null;
+        const d = l.split('|').map(x => x.trim());
         return { ime: d[0] || '', datum_rodenja: d[1] ? normalizujDatum(d[1]) : '', mjesto_rodenja: d[2] || '' };
     }).filter(Boolean);
 }
@@ -845,13 +827,13 @@ function urediRadnika(idx) {
     document.getElementById('radSupDatumRodj').value = r.supruznik_datum_rodenja || '';
     document.getElementById('radSupMjestoRodj').value = r.supruznik_mjesto_rodenja || '';
     document.getElementById('radDjeca').value = serijalizujDjecu(r.djeca);
-    document.getElementById('radSlikaPreview').innerHTML = r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="max-height:100px; border:1px solid #ccc; border-radius:5px;">` : '';
+    document.getElementById('radSlikaPreview').innerHTML = r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="max-height:100px;border:1px solid #ccc;border-radius:5px;">` : '';
     showModal('radnikModal');
 }
 function previewPasoš(event) {
     const file = event.target.files[0]; if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => { document.getElementById('radSlikaPreview').innerHTML = `<img src="${e.target.result}" style="max-height:100px; border:1px solid #ccc; border-radius:5px;">`; };
+    reader.onload = (e) => { document.getElementById('radSlikaPreview').innerHTML = `<img src="${e.target.result}" style="max-height:100px;border:1px solid #ccc;border-radius:5px;">`; };
     reader.readAsDataURL(file);
 }
 async function sacuvajRadnika() {
@@ -878,19 +860,11 @@ async function sacuvajRadnika() {
         supruznik_mjesto_rodenja: document.getElementById('radSupMjestoRodj').value.trim(),
         djeca: parsirajDjecaTekst(document.getElementById('radDjeca').value)
     };
-    const fileInput = document.getElementById('radSlikaPasoša');
-    if (fileInput && fileInput.files.length > 0) {
-        toast('⏳ Uploadujem sliku...');
-        novi.slika_pasosa = await uploadPasoš(fileInput.files[0], novi.pasos || ('radnik_' + Date.now()));
-    } else if (editingRadnikIndex !== null) {
-        const stari = o.radnici[editingRadnikIndex];
-        if (stari.slika_pasosa) novi.slika_pasosa = stari.slika_pasosa;
-    }
-    if (editingRadnikIndex !== null) {
-        const stari = o.radnici[editingRadnikIndex];
-        novi.dokumenti = stari.dokumenti || {};
-        o.radnici[editingRadnikIndex] = novi;
-    } else o.radnici.push(novi);
+    const fi = document.getElementById('radSlikaPasoša');
+    if (fi && fi.files.length > 0) { toast('⏳ Upload...'); novi.slika_pasosa = await uploadPasoš(fi.files[0], novi.pasos || ('r_' + Date.now())); }
+    else if (editingRadnikIndex !== null) { const s = o.radnici[editingRadnikIndex]; if (s.slika_pasosa) novi.slika_pasosa = s.slika_pasosa; }
+    if (editingRadnikIndex !== null) { const s = o.radnici[editingRadnikIndex]; novi.dokumenti = s.dokumenti || {}; o.radnici[editingRadnikIndex] = novi; }
+    else o.radnici.push(novi);
     document.getElementById('radSlikaPasoša').value = '';
     document.getElementById('radSlikaPreview').innerHTML = '';
     await saveToCloud(); closeModal('radnikModal'); renderMain(); toast('✅ Radnik sačuvan');
@@ -907,17 +881,17 @@ function generisiDokumente(idx) {
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     const r = o.radnici[idx];
     const tipovi = TIPOVI_DOK[aktivniFolder] || [];
-    let html = `<div class="info-box info-info"><strong>Radnik:</strong> ${r.ime} ${r.prezime}<br><strong>Pasoš:</strong> ${r.pasos || '-'}<br><strong>Državljanstvo:</strong> ${r.drzavljanstvo || '-'}<br><strong>Tip vize:</strong> ${r.tip_vize || 'Nova viza'}</div>`;
-    html += '<div class="grid-2"><div class="form-group"><label>Datum izdavanja dokumenta:</label>';
+    let html = `<div class="info-box info-info"><strong>Radnik:</strong> ${r.ime} ${r.prezime}<br><strong>Pasoš:</strong> ${r.pasos || '-'}<br><strong>Tip vize:</strong> ${r.tip_vize || 'Nova viza'}</div>`;
+    html += '<div class="grid-2"><div class="form-group"><label>Datum izdavanja:</label>';
     html += `<input type="date" id="genDatum" value="${new Date().toISOString().slice(0,10)}"></div>`;
-    html += '<div class="form-group"><label>Mjesto izdavanja:</label>';
+    html += '<div class="form-group"><label>Mjesto:</label>';
     html += `<input type="text" id="genMjesto" value="${o.mjesto || 'Budva'}"></div></div>`;
-    html += '<h3 style="margin-top: 20px; font-size: 16px;">Odaberi dokumente:</h3><div style="background: #f8f9fa; padding: 15px; border-radius: 6px;">';
+    html += '<h3 style="margin-top:20px;font-size:16px;">Odaberi dokumente:</h3><div style="background:#f8f9fa;padding:15px;border-radius:6px;">';
     tipovi.forEach(t => {
         const ima = r.dokumenti && r.dokumenti[aktivniFolder] && r.dokumenti[aktivniFolder][t.id];
-        html += `<label style="display: block; padding: 8px; cursor: pointer;"><input type="checkbox" class="genDok" value="${t.id}" ${ima ? 'checked' : ''} style="margin-right: 8px;">${t.naziv}</label>`;
+        html += `<label style="display:block;padding:8px;cursor:pointer;"><input type="checkbox" class="genDok" value="${t.id}" ${ima ? 'checked' : ''} style="margin-right:8px;">${t.naziv}</label>`;
     });
-    html += `</div><button onclick="generisiOdabrane(${idx})" class="btn btn-success" style="width: 100%; padding: 14px; margin-top: 15px; font-size: 15px;">📄 Generiši dokumente</button>`;
+    html += `</div><button onclick="generisiOdabrane(${idx})" class="btn btn-success" style="width:100%;padding:14px;margin-top:15px;font-size:15px;">📄 Generiši</button>`;
     document.getElementById('generisiContent').innerHTML = html;
     showModal('generisiModal');
 }
@@ -927,7 +901,7 @@ function generisiOdabrane(idx) {
     const datum = document.getElementById('genDatum').value;
     const mjesto = document.getElementById('genMjesto').value;
     const odabrani = Array.from(document.querySelectorAll('.genDok:checked')).map(c => c.value);
-    if (odabrani.length === 0) { toast('Odaberi barem jedan dokument', true); return; }
+    if (odabrani.length === 0) { toast('Odaberi barem jedan', true); return; }
     if (!r.dokumenti) r.dokumenti = {};
     if (!r.dokumenti[aktivniFolder]) r.dokumenti[aktivniFolder] = {};
     odabrani.forEach(tip => { r.dokumenti[aktivniFolder][tip] = { datum, mjesto, kreirano: new Date().toISOString() }; });
@@ -940,23 +914,23 @@ function generisiOdabrane(idx) {
             const html = generisiHTMLDokumenta(o, r, tip, datum, mjesto);
             const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
             const body = bodyMatch ? bodyMatch[1] : html;
-            return `<div class="dokument" style="${i > 0 ? 'page-break-before: always;' : ''}">${body}</div>`;
+            return `<div class="dokument" style="${i > 0 ? 'page-break-before:always;' : ''}">${body}</div>`;
         }).join('');
         const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${r.ime || ''} ${r.prezime || ''} - Dokumenti</title>
         <style>
             @page { size: A4 portrait; margin: 15mm; }
             body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; color: #000; padding: 10px; }
             p { margin-bottom: 8px; }
-            @media print { .no-print { display: none !important; } .dokument { page-break-after: always; break-after: page; } .dokument:last-child { page-break-after: auto; } }
+            @media print { .no-print { display:none !important; } .dokument { page-break-after: always; break-after: page; } .dokument:last-child { page-break-after: auto; } }
         </style></head><body>
-        <div class="no-print" style="background:#fff3cd; padding:10px 15px; border-radius:6px; margin-bottom:20px; font-family:Segoe UI, sans-serif; font-size:13px;">
-            💡 Klikni <strong>Štampaj / Sačuvaj PDF</strong> (ili Ctrl+P) da sačuvaš dokument kao PDF.
+        <div class="no-print" style="background:#fff3cd;padding:10px 15px;border-radius:6px;margin-bottom:20px;font-family:Segoe UI,sans-serif;font-size:13px;">
+            💡 Klikni <strong>Štampaj / Sačuvaj PDF</strong>.
         </div>
         ${dijelovi}</body></html>`;
         otvoriPreview(fullHtml, `Dokumenti_${r.prezime || 'radnik'}_${r.ime || ''}.html`);
     }
     if (imaVizu) generisiVizaPDF(o, r, datum, mjesto);
-    closeModal('generisiModal'); renderMain(); toast(`📄 Generisano ${odabrani.length} dokumenata`);
+    closeModal('generisiModal'); renderMain(); toast(`📄 Generisano ${odabrani.length}`);
 }
 
 // ==================== PREVIEW ====================
@@ -985,9 +959,9 @@ function openDocEditor() {
     if (!docLayouts || Object.keys(docLayouts).length === 0) loadDocLayouts();
     const sel = document.getElementById('docSelect');
     sel.innerHTML = '';
-    Object.keys(DOC_FIELDS).forEach(docId => {
+    Object.keys(DOC_BACKGROUNDS).forEach(id => {
         const opt = document.createElement('option');
-        opt.value = docId; opt.textContent = docId;
+        opt.value = id; opt.textContent = id;
         sel.appendChild(opt);
     });
     currentDocId = sel.value = 'confirmation';
@@ -997,33 +971,30 @@ function openDocEditor() {
 function renderDocEditor() {
     const sel = document.getElementById('docSelect');
     currentDocId = sel.value;
-    const fields = DOC_FIELDS[currentDocId] || [];
+    const fields = getDocFields(currentDocId);
     const layout = docLayouts[currentDocId] || getDefaultLayout(currentDocId);
     if (!docLayouts[currentDocId]) docLayouts[currentDocId] = layout;
 
     const fSel = document.getElementById('fieldSelect');
-    fSel.innerHTML = '<option value="">-- izaberi polje --</option>' + fields.map(f => `<option value="${f.key}">${f.label} (${f.key})</option>`).join('');
+    fSel.innerHTML = '<option value="">-- izaberi polje --</option>' + fields.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
 
     const area = document.getElementById('docEditorArea');
-    // A4 papir u procentima (210 x 297)
     const pageW = 700, pageH = Math.round(700 * 297 / 210);
-    area.innerHTML = `<div class="doc-canvas" style="width:${pageW}px; height:${pageH}px; position:relative; background:#fff;">
-        <div style="position:absolute; top:0; left:0; width:100%; height:100%; background:repeating-linear-gradient(to bottom, transparent 0, transparent ${pageH/20 - 1}px, #eee ${pageH/20 - 1}px, #eee ${pageH/20}px); pointer-events:none;"></div>
+    const bgHtml = (DOC_BACKGROUNDS[currentDocId] || '').replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, '<span style="color:#dc3545;">[$1]</span>');
+    area.innerHTML = `<div class="doc-canvas" style="width:${pageW}px;height:${pageH}px;">
+        <div class="doc-bg">${bgHtml}</div>
     </div>`;
     const canvas = area.querySelector('.doc-canvas');
     fields.forEach(f => {
-        const l = layout[f.key] || { x: 10, y: 10, size: 12, bold: false, italic: false, align: 'left', color: '#000', width: 40 };
+        const l = layout[f.key] || { x: 10, y: 10, size: 11, bold: false, align: 'left' };
         const el = document.createElement('div');
         el.className = 'doc-field';
         el.dataset.key = f.key;
         el.style.left = l.x + '%';
         el.style.top = l.y + '%';
-        el.style.fontSize = (l.size * 1.2) + 'px';
+        el.style.fontSize = (l.size * 1.1) + 'px';
         el.style.fontWeight = l.bold ? 'bold' : 'normal';
-        el.style.fontStyle = l.italic ? 'italic' : 'normal';
         el.style.textAlign = l.align || 'left';
-        el.style.color = l.color || '#000';
-        el.style.width = (l.width || 40) + '%';
         el.textContent = f.label;
         el.addEventListener('mousedown', (ev) => {
             ev.preventDefault();
@@ -1033,18 +1004,15 @@ function renderDocEditor() {
             const cur = layout[f.key];
             document.getElementById('fldSize').value = cur.size;
             document.getElementById('fldBold').checked = !!cur.bold;
-            document.getElementById('fldItalic').checked = !!cur.italic;
             document.getElementById('fldAlign').value = cur.align || 'left';
-            document.getElementById('fldColor').value = cur.color || '#000000';
-            document.getElementById('fldWidth').value = cur.width || 40;
 
             const startX = ev.clientX, startY = ev.clientY;
-            const origLeft = parseFloat(el.style.left), origTop = parseFloat(el.style.top);
+            const origL = parseFloat(el.style.left), origT = parseFloat(el.style.top);
             function onMove(e2) {
                 const dx = (e2.clientX - startX) / pageW * 100;
                 const dy = (e2.clientY - startY) / pageH * 100;
-                el.style.left = (origLeft + dx) + '%';
-                el.style.top = (origTop + dy) + '%';
+                el.style.left = (origL + dx) + '%';
+                el.style.top = (origT + dy) + '%';
             }
             function onUp() {
                 document.removeEventListener('mousemove', onMove);
@@ -1066,21 +1034,15 @@ function selectDocField() {
         const l = docLayouts[currentDocId][key];
         document.getElementById('fldSize').value = l.size;
         document.getElementById('fldBold').checked = !!l.bold;
-        document.getElementById('fldItalic').checked = !!l.italic;
         document.getElementById('fldAlign').value = l.align || 'left';
-        document.getElementById('fldColor').value = l.color || '#000000';
-        document.getElementById('fldWidth').value = l.width || 40;
     }
 }
 function applyDocField() {
     if (!selectedDocFieldKey) { toast('Izaberi polje prvo', true); return; }
     const l = docLayouts[currentDocId][selectedDocFieldKey];
-    l.size = parseFloat(document.getElementById('fldSize').value) || 12;
+    l.size = parseFloat(document.getElementById('fldSize').value) || 11;
     l.bold = document.getElementById('fldBold').checked;
-    l.italic = document.getElementById('fldItalic').checked;
     l.align = document.getElementById('fldAlign').value;
-    l.color = document.getElementById('fldColor').value;
-    l.width = parseFloat(document.getElementById('fldWidth').value) || 40;
     renderDocEditor();
     toast('✅ Primijenjeno');
 }
@@ -1088,53 +1050,58 @@ function resetDocLayout() {
     if (!confirm('Vratiti dokument na default?')) return;
     docLayouts[currentDocId] = getDefaultLayout(currentDocId);
     renderDocEditor();
-    toast('🔄 Vraćeno na default');
+    toast('🔄 Vraćeno');
 }
 
-// ==================== GENERISANJE HTML-a SA LAYOUTOM ====================
+// ==================== GENERISANJE HTML DOKUMENTA ====================
 function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
-    // Ako je viza obrazac, koristi PDF (ili fallback)
     if (tip === 'viza_obrazac') return generisiVizaHTMLFallback(o, r, datum, mjesto);
 
-    // Uzmi layout za ovaj dokument
+    const bg = DOC_BACKGROUNDS[tip] || '';
     const layout = docLayouts[tip] || getDefaultLayout(tip);
-    const fields = DOC_FIELDS[tip] || [];
 
-    // Pripremi vrijednosti
-    const values = {};
-    fields.forEach(f => { values[f.key] = f.value(r, o) || ''; });
+    // Vrijednosti polja
+    const values = {
+        ime: r.ime || '', prezime: r.prezime || '',
+        datum_rodenja: r.datum_rodenja || '', mjesto_rodenja: r.mjesto_rodenja || '',
+        drzavljanstvo: r.drzavljanstvo || '', pasos: r.pasos || '',
+        mjesto_izdavanja: r.mjesto_izdavanja || '', datum_izdavanja: r.datum_izdavanja || '',
+        datum_vazenja: r.datum_vazenja || '', adresa: r.adresa || '',
+        zanimanje: r.zanimanje || '', radno_mjesto: r.radno_mjesto || '',
+        ugovor_od: r.ugovor_od || '', ugovor_do: r.ugovor_do || '',
+        plata: r.plata || '', iskustvo: r.iskustvo || '',
+        trajanje: (r.trajanje_boravka || '180') + ' days',
+        naziv: o.naziv || '', adresa_firme: o.adresa || '',
+        pib: o.pib || '', pdv: o.pdv || '', direktor: o.direktor || '',
+        jmbg: o.jmbg || '', kontakt: o.kontakt || o.telefon || '',
+        telefon: o.telefon || '', mjesto: mjesto, datum: datum
+    };
 
-    // Generiši HTML po layoutu (apsolutno pozicioniranje u procentima)
-    let fieldsHtml = '';
-    fields.forEach(f => {
-        const l = layout[f.key] || { x: 10, y: 10, size: 12, bold: false, italic: false, align: 'left', color: '#000', width: 40 };
-        const val = values[f.key];
-        if (!val) return;
-        fieldsHtml += `<div style="position:absolute; left:${l.x}%; top:${l.y}%; width:${l.width}%; font-size:${l.size}pt; font-weight:${l.bold ? 'bold' : 'normal'}; font-style:${l.italic ? 'italic' : 'normal'}; text-align:${l.align}; color:${l.color}; font-family: 'Times New Roman', serif; line-height:1.2; word-wrap: break-word;">${val}</div>`;
-    });
+    // Zamijeni {{key}} vrijednostima
+    let filled = bg.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (m, k) => values[k] !== undefined ? values[k] : '');
 
-    // Memorandum (fiksni, gornji dio)
+    // Memorandum
     const memorandum = `
-        <div style="position:absolute; top:2%; left:5%; right:5%; display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #333; padding-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #333;padding-bottom:10px;margin-bottom:16px;">
             <div>
-                <div style="font-size:15px; font-weight:bold; font-family:Arial,sans-serif;">${o.naziv || 'CENTRO D.O.O'}</div>
-                <div style="font-size:10.5px; margin-top:4px; font-family:Arial,sans-serif;">
+                <div style="font-size:14px;font-weight:bold;font-family:Arial;">${o.naziv || 'CENTRO D.O.O'}</div>
+                <div style="font-size:10px;margin-top:3px;font-family:Arial;">
                     ${o.adresa || 'Mediteranska - Tq Plaza br:53, Budva'}<br>
-                    Tel: ${o.telefon || '069 122 000'} | PIB: ${o.pib || '02458195'} | PDV: ${o.pdv || '81/31-01282-8'}
+                    Tel: ${o.telefon || ''} | PIB: ${o.pib || ''} | PDV: ${o.pdv || ''}
                 </div>
             </div>
-            ${o.logo ? `<img src="${o.logo}" style="max-height:55px;">` : ''}
+            ${o.logo ? `<img src="${o.logo}" style="max-height:50px;">` : ''}
         </div>
     `;
 
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${tip}</title>
     <style>
-        @page { size: A4 portrait; margin: 0; }
-        body { margin: 0; padding: 0; width: 210mm; height: 297mm; position: relative; background: #fff; }
-        @media print { body { width: 210mm; height: 297mm; } }
+        @page { size: A4 portrait; margin: 15mm; }
+        body { font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; color: #000; padding: 10px; }
+        p { margin-bottom: 8px; }
     </style></head><body>
-        ${memorandum}
-        ${fieldsHtml}
+    ${memorandum}
+    <div class="dokument">${filled}</div>
     </body></html>`;
 }
 
@@ -1142,43 +1109,42 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
 async function generisiVizaPDF(o, r, datum, mjesto) {
     try {
         if (typeof PDFLib === 'undefined') {
-            await new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-                script.onload = resolve; script.onerror = reject;
-                document.head.appendChild(script);
+            await new Promise((res, rej) => {
+                const s = document.createElement('script');
+                s.src = 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+                s.onload = res; s.onerror = rej;
+                document.head.appendChild(s);
             });
         }
         const res = await fetch('viza.pdf');
         if (!res.ok) throw new Error('viza.pdf nije nađen');
-        const existingPdfBytes = await res.arrayBuffer();
-        const pdfDoc = await PDFLib.PDFDocument.load(existingPdfBytes);
+        const bytes = await res.arrayBuffer();
+        const pdfDoc = await PDFLib.PDFDocument.load(bytes);
         const pages = pdfDoc.getPages();
         const font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
         const fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
 
-        function wrapText(text, maxWidth, size, f) {
+        function wrapText(text, maxW, size, f) {
             if (!text) return [];
             const words = String(text).replace(/\s+/g, ' ').trim().split(' ');
             const lines = []; let cur = '';
             for (const w of words) {
                 const test = cur ? cur + ' ' + w : w;
-                if (f.widthOfTextAtSize(test, size) > maxWidth && cur) { lines.push(cur); cur = w; } else cur = test;
+                if (f.widthOfTextAtSize(test, size) > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
             }
             if (cur) lines.push(cur);
             return lines;
         }
-        function dodajTekst(pageIdx, tekst, x, y, velicina = 8.5, maxWidth = 200, bold = false) {
+        function dodajTekst(pageIdx, tekst, x, y, vel = 8.5, maxW = 200, bold = false) {
             if (!tekst) return;
             const page = pages[pageIdx]; if (!page) return;
             const ff = bold ? fontBold : font;
-            const lines = wrapText(tekst, maxWidth, velicina, ff);
-            lines.slice(0, 3).forEach((line, i) => {
-                page.drawText(line, { x, y: y - i * (velicina + 1.5), size: velicina, font: ff, color: PDFLib.rgb(0,0,0) });
+            wrapText(tekst, maxW, vel, ff).slice(0, 3).forEach((line, i) => {
+                page.drawText(line, { x, y: y - i * (vel + 1.5), size: vel, font: ff, color: PDFLib.rgb(0,0,0) });
             });
         }
-        function dodajX(pageIdx, x, y, size = 9) {
-            const page = pages[pageIdx]; if (page) page.drawText('X', { x, y, size, font: fontBold, color: PDFLib.rgb(0,0,0) });
+        function dodajX(pageIdx, x, y, s = 9) {
+            const p = pages[pageIdx]; if (p) p.drawText('X', { x, y, size: s, font: fontBold, color: PDFLib.rgb(0,0,0) });
         }
 
         const ime = (r.ime || '').toUpperCase(), prezime = (r.prezime || '').toUpperCase();
@@ -1186,7 +1152,6 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         const poslodavac = `${o.naziv || ''} ${o.adresa || ''} ${o.telefon || ''}`.trim();
         const host = `${o.naziv || ''} ${o.adresa || ''} ${o.kontakt || o.telefon || ''}`.trim();
 
-        // Stranica 1
         dodajTekst(0, prezime, 290, 700, 8.5, 150, true);
         dodajTekst(0, ime, 290, 678, 8.5, 150, true);
         dodajTekst(0, r.roditelji, 60, 650, 8, 220);
@@ -1198,7 +1163,6 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         dodajTekst(0, r.mjesto_izdavanja, 290, 482, 8.5, 150);
         dodajTekst(0, r.datum_izdavanja, 290, 460, 8.5, 150);
         dodajTekst(0, r.datum_vazenja, 290, 438, 8.5, 150);
-        dodajTekst(0, r.jmbg, 290, 416, 8.5, 150);
 
         if (pages[0]) {
             const p1 = pages[0]; const { width: W1, height: H1 } = p1.getSize();
@@ -1215,16 +1179,15 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
                 try {
                     let imgBytes;
                     if (r.slika_pasosa.startsWith('data:')) {
-                        const base64 = r.slika_pasosa.split(',')[1]; const bin = atob(base64);
+                        const b = r.slika_pasosa.split(',')[1]; const bin = atob(b);
                         imgBytes = new Uint8Array(bin.length);
                         for (let i = 0; i < bin.length; i++) imgBytes[i] = bin.charCodeAt(i);
-                    } else { const imgRes = await fetch(r.slika_pasosa); imgBytes = new Uint8Array(await imgRes.arrayBuffer()); }
+                    } else { imgBytes = new Uint8Array(await (await fetch(r.slika_pasosa)).arrayBuffer()); }
                     let img; try { img = await pdfDoc.embedJpg(imgBytes); } catch { img = await pdfDoc.embedPng(imgBytes); }
                     p1.drawImage(img, { x: W1 - 110, y: H1 - 160, width: 88, height: 112 });
-                } catch(e) { console.warn(e); }
+                } catch(e) {}
             }
         }
-        // Stranica 2
         dodajTekst(1, r.zanimanje, 60, 760, 8.5, 220);
         dodajTekst(1, poslodavac, 60, 725, 8, 320);
         dodajTekst(1, 'Crna Gora', 60, 680, 8.5, 220);
@@ -1245,7 +1208,6 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
             dodajX(1, 70, H2 - 405);
             dodajX(1, 70, H2 - 375);
         }
-        // Stranica 3
         dodajTekst(2, r.supruznik_ime, 60, 760, 8.5, 250);
         dodajTekst(2, r.supruznik_prezime, 60, 735, 8.5, 250);
         dodajTekst(2, r.supruznik_prezime_rodenja, 60, 710, 8.5, 250);
@@ -1266,7 +1228,7 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
         link.download = `Viza_${prezime || 'radnik'}_${ime || ''}_${r.tip_vize === 'Produžetak' ? 'Produzetak' : 'Nova'}.pdf`;
         document.body.appendChild(link); link.click(); document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-        toast('✅ Viza PDF je preuzeta!');
+        toast('✅ Viza PDF preuzeta!');
     } catch (error) {
         console.error(error);
         const html = generisiVizaHTMLFallback(o, r, datum, mjesto);
@@ -1276,7 +1238,13 @@ async function generisiVizaPDF(o, r, datum, mjesto) {
 }
 
 function generisiVizaHTMLFallback(o, r, datum, mjesto) {
-    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Viza</title><body style="font-family:Arial;padding:20px;"><h2>Zahtjev za vizu — ${r.tip_vize || 'Nova viza'}</h2><p><b>${r.ime || ''} ${r.prezime || ''}</b>, pasoš ${r.pasos || ''}</p><p>${r.datum_rodenja || ''}, ${r.mjesto_rodenja || ''}, ${r.drzavljanstvo || ''}</p><p>Poslodavac: ${o.naziv || ''}, ${o.adresa || ''}</p><p>Boravak: ${r.ugovor_od || ''} – ${r.ugovor_do || ''} (${r.trajanje_boravka || '180'} dana)</p></body></html>`;
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Viza</title></head><body style="font-family:Arial;padding:20px;">
+    <h2>Zahtjev za vizu — ${r.tip_vize || 'Nova viza'}</h2>
+    <p><b>${r.ime || ''} ${r.prezime || ''}</b>, pasoš ${r.pasos || ''}</p>
+    <p>${r.datum_rodenja || ''}, ${r.mjesto_rodenja || ''}, ${r.drzavljanstvo || ''}</p>
+    <p>Poslodavac: ${o.naziv || ''}, ${o.adresa || ''}</p>
+    <p>Boravak: ${r.ugovor_od || ''} – ${r.ugovor_do || ''} (${r.trajanje_boravka || '180'} dana)</p>
+    </body></html>`;
 }
 
 // ==================== UTILS ====================
