@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="sr-Latn-ME">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -8,6 +8,7 @@
     <link rel="manifest" href="/manifest.json">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -56,7 +57,7 @@
         .viza-editor-wrap { position: relative; display: inline-block; border: 2px solid #667eea; border-radius: 6px; overflow: auto; max-height: 68vh; background: #fff; }
         .viza-canvas { position: relative; }
         .viza-canvas img { display: block; }
-        .viza-field { position: absolute; border: 1px dashed #dc3545; background: rgba(220,53,69,0.12); cursor: move; font-size: 10px; padding: 1px 3px; color: #b00020; white-space: nowrap; user-select: none; }
+        .viza-field { position: absolute; border: 1px dashed #dc3545; background: rgba(220,53,69,0.12); cursor: move; touch-action: none; transform: translateY(-100%); line-height: 1.1; font-size: 10px; padding: 1px 3px; color: #b00020; white-space: nowrap; user-select: none; }
         .viza-field.selected { border: 2px solid #28a745; background: rgba(40,167,69,0.18); color: #155724; }
         .editor-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
         .editor-toolbar label { font-size: 12px; display: flex; align-items: center; gap: 4px; }
@@ -71,7 +72,11 @@
         <div style="font-size: 4rem;">📄</div>
         <h1 style="margin: 15px 0;">Dokumenti</h1>
         <p style="color: #666; margin-bottom: 20px;">Sistem za radne dozvole i vize</p>
-        <button onclick="login()" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">Uđi</button>
+        <form onsubmit="event.preventDefault(); login();">
+            <div class="form-group"><input type="email" id="loginEmail" placeholder="Email" autocomplete="username" aria-label="Email" required></div>
+            <div class="form-group"><input type="password" id="loginLozinka" placeholder="Lozinka" autocomplete="current-password" aria-label="Lozinka" required></div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;">Prijavi se</button>
+        </form>
     </div>
 </div>
 
@@ -383,7 +388,7 @@ const DOC_BACKGROUNDS = {
 };
 
 // ==================== CSV ====================
-function csvEscape(v) { v = (v === null || v === undefined) ? '' : String(v); if (v.includes(';') || v.includes('\n')) return '"' + v.replace(/"/g, '""') + '"'; return v; }
+function csvEscape(v) { v = String(v ?? ''); return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function downloadCSV(rows, filename) {
     const csv = rows.map(r => r.map(csvEscape).join(';')).join('\r\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
@@ -391,17 +396,30 @@ function downloadCSV(rows, filename) {
     const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-function parseCSVLine(line) {
-    const res = []; let cur = '', inQ = false;
-    for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (inQ) { if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; } else if (ch === '"') inQ = false; else cur += ch; }
-        else { if (ch === '"') inQ = true; else if (ch === ';' || ch === ',') { res.push(cur); cur = ''; } else cur += ch; }
+// Jedan separator po fajlu (tab, ; ili ,), tako da zarezi u adresi ne kvare kolone
+function parseCSV(text) {
+    text = String(text).replace(/^\ufeff/, '');
+    const prva = text.split(/\r?\n/)[0];
+    const sep = prva.includes('\t') ? '\t' : prva.includes(';') ? ';' : ',';
+    const rows = []; let row = [], cur = '', inQ = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) { if (ch === '"' && text[i+1] === '"') { cur += '"'; i++; } else if (ch === '"') inQ = false; else cur += ch; }
+        else if (ch === '"' && cur === '') inQ = true;
+        else if (ch === sep) { row.push(cur); cur = ''; }
+        else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+        else if (ch !== '\r') cur += ch;
     }
-    res.push(cur);
-    return res;
+    row.push(cur); rows.push(row);
+    return rows.filter(r => r.some(x => x.trim()));
 }
-function parseCSV(text) { return text.split(/\r?\n/).filter(l => l.trim()).map(l => parseCSVLine(l)); }
+// Excel često snima CSV kao Windows-1250, pa se č, ć, š pokvare ako se čita samo kao UTF-8
+async function citajTekst(file) {
+    const buf = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch(e) { return new TextDecoder('windows-1250').decode(buf); }
+}
+function bezKvaka(s) { return String(s).toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
 
 function izveziSablonFirmeCSV() {
     const headers = ['Naziv','PIB','PDV','Adresa sjedista','Adresa smjestaja','Telefon','Email','Direktor','JMBG','Mjesto','Kontakt','Katastar','Opis firme'];
@@ -410,9 +428,9 @@ function izveziSablonFirmeCSV() {
 }
 function uveziFirmuCSV(event) {
     const file = event.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        const rows = parseCSV(e.target.result);
+    citajTekst(file).then((tekst) => {
+        event.target.value = '';
+        const rows = parseCSV(tekst);
         if (rows.length < 2) { toast('CSV nema podatke', true); return; }
         const r = rows[1];
         document.getElementById('objNaziv').value = r[0] || '';
@@ -429,8 +447,13 @@ function uveziFirmuCSV(event) {
         document.getElementById('objKatastar').value = r[11] || '';
         document.getElementById('objInfo').value = r[12] || '';
         toast('✅ Firma uvezena');
-    };
-    reader.readAsText(file);
+    });
+}
+async function uveziRadnikeCSV(event) {
+    const file = event.target.files[0]; if (!file) return;
+    document.getElementById('uvozTekst').value = await citajTekst(file);
+    event.target.value = '';
+    parsirajUvoz();
 }
 function izveziPrazanObrazacRadnika() {
     const headers = ['Ime','Prezime','Datum rodjenja','Mjesto rodjenja','Drzavljanstvo','Broj pasosa','Mjesto izdavanja','Datum izdavanja','Datum vazenja','Adresa','Telefon','Zanimanje','Pol','Bracno stanje','Tip vize','Trajanje boravka','Nacin putovanja','Plata','Ugovor od','Ugovor do','Radno mjesto','Kontakt osoba','Roditelji','Iskustvo'];
@@ -439,22 +462,66 @@ function izveziPrazanObrazacRadnika() {
 }
 
 // ==================== STORAGE ====================
+// Svaka izmjena u bazi dobija novi broj (rev), da jedan uređaj ne prepiše drugi bez pitanja
+let redSnimanja = Promise.resolve();
+async function citajCloud() {
+    const { data: red, error } = await supabaseClient.from('dokumenti_data').select('*').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    return red && red.podaci ? red.podaci : null;
+}
+function preuzmiCloud(cloud) { data = cloud; localStorage.removeItem('dokumenti_dirty'); saveLocal(); }
+async function posalji() {
+    if (!supabaseClient) return false;
+    try {
+        const cloud = await citajCloud();
+        if (cloud && (cloud.rev || 0) !== (data.rev || 0)) {
+            const zadrziMoje = confirm('Podaci su u međuvremenu promijenjeni na drugom uređaju.\n\nU redu = sačuvaj verziju sa OVOG uređaja\nOtkaži = učitaj verziju iz baze');
+            try { localStorage.setItem('dokumenti_backup', JSON.stringify(zadrziMoje ? cloud : data)); } catch(e) {}
+            if (!zadrziMoje) { preuzmiCloud(cloud); renderMain(); return false; }
+            data.rev = cloud.rev || 0;
+        }
+        const novi = { ...data, rev: (data.rev || 0) + 1 };
+        const { error } = await supabaseClient.from('dokumenti_data').upsert({ id: 1, podaci: novi });
+        if (error) throw error;
+        data.rev = novi.rev; localStorage.removeItem('dokumenti_dirty'); saveLocal();
+        return true;
+    } catch(e) {
+        console.error(e);
+        toast('⚠️ Nije sačuvano u bazu, samo na ovom uređaju', true);
+        return false;
+    }
+}
+function saveToCloud() {
+    try { localStorage.setItem('dokumenti_dirty', '1'); } catch(e) {}
+    saveLocal();
+    redSnimanja = redSnimanja.then(posalji);
+    return redSnimanja;
+}
 async function loadFromCloud() {
     loadLocal();
     if (!supabaseClient) return;
     try {
-        const { data: result, error } = await supabaseClient.from('dokumenti_data').select('*').eq('id', 1).maybeSingle();
-        if (error) return;
-        if (result && result.podaci) { data = result.podaci; saveLocal(); }
-    } catch(e) {}
-}
-async function saveToCloud() {
-    saveLocal();
-    if (!supabaseClient) return;
-    try { await supabaseClient.from('dokumenti_data').upsert({ id: 1, podaci: data }); } catch(e) {}
+        if (localStorage.getItem('dokumenti_dirty') === '1') { await (redSnimanja = redSnimanja.then(posalji)); return; }
+        const cloud = await citajCloud();
+        if (cloud) preuzmiCloud(cloud);
+    } catch(e) { toast('⚠️ Baza nije dostupna, prikazani su podaci sa uređaja', true); }
 }
 function loadLocal() { try { var s = localStorage.getItem('dokumenti_data'); if (s) { var p = JSON.parse(s); if (p && Array.isArray(p.objekti)) data = p; } } catch(e) {} }
-function saveLocal() { try { localStorage.setItem('dokumenti_data', JSON.stringify(data)); } catch(e) {} }
+function saveLocal() { try { localStorage.setItem('dokumenti_data', JSON.stringify(data)); } catch(e) { toast('⚠️ Memorija uređaja je puna', true); } }
+
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function putanjaSlike(r) {
+    if (r.slika_path) return r.slika_path;
+    const m = String(r.slika_pasosa || '').match(/\/object\/public\/pasosi\/([^?]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+}
+async function urlSlike(r) {
+    const p = putanjaSlike(r);
+    if (!p) return r.slika_pasosa || '';
+    if (!supabaseClient) return '';
+    const { data: d } = await supabaseClient.storage.from('pasosi').createSignedUrl(p, 600);
+    return d ? d.signedUrl : '';
+}
 
 function kompresujSliku(file, maxSize = 1200, quality = 0.82) {
     return new Promise((resolve) => {
@@ -475,56 +542,55 @@ function kompresujSliku(file, maxSize = 1200, quality = 0.82) {
         reader.readAsDataURL(file);
     });
 }
-async function uploadPasoš(file, radnikId) {
-    const fallback = await kompresujSliku(file);
-    if (!supabaseClient) return fallback;
+async function uploadPasoš(file) {
+    const slika = await kompresujSliku(file);
+    const lokalno = { slika_pasosa: slika };
+    if (!supabaseClient) return lokalno;
     try {
-        const fileName = `${radnikId}_${Date.now()}.jpg`;
-        const blob = await (await fetch(fallback)).blob();
-        await supabaseClient.storage.from('pasosi').upload(fileName, blob, { contentType: 'image/jpeg' });
-        const { data: pu } = supabaseClient.storage.from('pasosi').getPublicUrl(fileName);
-        return pu.publicUrl || fallback;
-    } catch(e) { return fallback; }
+        const fileName = `${crypto.randomUUID()}.jpg`;
+        const blob = await (await fetch(slika)).blob();
+        const { error } = await supabaseClient.storage.from('pasosi').upload(fileName, blob, { contentType: 'image/jpeg' });
+        if (error) throw error;
+        return { slika_path: fileName };
+    } catch(e) { console.error(e); return lokalno; }
 }
 
 // Viza default polja
 function getDefaultVizaFields() {
     return {
-        prezime: { page: 0, x: 290, y: 700, size: 8.5, bold: true, maxWidth: 150, label: 'Prezime (1)' },
-        ime: { page: 0, x: 290, y: 678, size: 8.5, bold: true, maxWidth: 150, label: 'Ime (2)' },
-        roditelji: { page: 0, x: 60, y: 650, size: 8, bold: false, maxWidth: 220, label: 'Roditelji (3)' },
-        datum_rodenja: { page: 0, x: 290, y: 628, size: 8.5, bold: false, maxWidth: 150, label: 'Datum rođenja (4)' },
-        mjesto_rodenja: { page: 0, x: 290, y: 605, size: 8.5, bold: false, maxWidth: 150, label: 'Mjesto rođenja (5)' },
-        drzavljanstvo: { page: 0, x: 290, y: 582, size: 8.5, bold: false, maxWidth: 150, label: 'Državljanstvo (6)' },
-        orig_drz: { page: 0, x: 290, y: 560, size: 8.5, bold: false, maxWidth: 150, label: 'Orig. drž. (7)' },
-        pasos: { page: 0, x: 290, y: 505, size: 8.5, bold: true, maxWidth: 150, label: 'Broj pasoša (11)' },
-        mjesto_izdavanja: { page: 0, x: 290, y: 482, size: 8.5, bold: false, maxWidth: 150, label: 'Izdata od (12)' },
-        datum_izdavanja: { page: 0, x: 290, y: 460, size: 8.5, bold: false, maxWidth: 150, label: 'Datum izdavanja (13)' },
-        datum_vazenja: { page: 0, x: 290, y: 438, size: 8.5, bold: false, maxWidth: 150, label: 'Rok važenja (14)' },
-        zanimanje: { page: 1, x: 60, y: 760, size: 8.5, bold: false, maxWidth: 220, label: 'Zanimanje (17)' },
-        poslodavac: { page: 1, x: 60, y: 725, size: 8, bold: false, maxWidth: 320, label: 'Poslodavac (18)' },
-        drzava_odredista: { page: 1, x: 60, y: 680, size: 8.5, bold: false, maxWidth: 220, label: 'Država odredišta (19)' },
-        svrha: { page: 1, x: 60, y: 560, size: 8.5, bold: false, maxWidth: 220, label: 'Svrha (25)' },
-        host: { page: 1, x: 60, y: 505, size: 8, bold: false, maxWidth: 320, label: 'Host (26)' },
-        adresa_cg: { page: 1, x: 60, y: 470, size: 8.5, bold: false, maxWidth: 220, label: 'Adresa u CG (27)' },
-        troskovi: { page: 1, x: 60, y: 430, size: 8, bold: false, maxWidth: 220, label: 'Troškovi (28)' },
-        sredstva: { page: 1, x: 60, y: 400, size: 8, bold: false, maxWidth: 220, label: 'Sredstva (29)' },
-        datum_dolaska: { page: 1, x: 60, y: 350, size: 8.5, bold: false, maxWidth: 150, label: 'Datum dolaska (30)' },
-        datum_odlaska: { page: 1, x: 60, y: 320, size: 8.5, bold: false, maxWidth: 150, label: 'Datum odlaska (31)' },
-        nacin_putovanja: { page: 1, x: 60, y: 290, size: 8.5, bold: false, maxWidth: 150, label: 'Način putovanja (32)' },
-        trajanje_boravka: { page: 1, x: 60, y: 595, size: 8.5, bold: false, maxWidth: 150, label: 'Trajanje boravka (24)' },
-        sup_ime: { page: 2, x: 60, y: 760, size: 8.5, bold: false, maxWidth: 250, label: 'Supružnik ime (33)' },
-        sup_prezime: { page: 2, x: 60, y: 735, size: 8.5, bold: false, maxWidth: 250, label: 'Supružnik prezime (34)' },
-        sup_prezime_rodj: { page: 2, x: 60, y: 710, size: 8.5, bold: false, maxWidth: 250, label: 'Prezime pri rođenju (35)' },
-        sup_datum_rodj: { page: 2, x: 60, y: 685, size: 8.5, bold: false, maxWidth: 250, label: 'Datum rođenja supružnika (36)' },
-        sup_mjesto_rodj: { page: 2, x: 60, y: 660, size: 8.5, bold: false, maxWidth: 250, label: 'Mjesto rođenja supružnika (37)' },
-        djeca_1: { page: 2, x: 60, y: 620, size: 8, bold: false, maxWidth: 300, label: 'Dijete 1 (38)' },
-        djeca_2: { page: 2, x: 60, y: 600, size: 8, bold: false, maxWidth: 300, label: 'Dijete 2 (38)' },
-        djeca_3: { page: 2, x: 60, y: 580, size: 8, bold: false, maxWidth: 300, label: 'Dijete 3 (38)' },
-        adresa: { page: 2, x: 60, y: 420, size: 8.5, bold: false, maxWidth: 300, label: 'Adresa podnosioca (40)' },
-        telefon: { page: 2, x: 60, y: 395, size: 8.5, bold: false, maxWidth: 200, label: 'Telefon (41)' },
-        datum_mjesto: { page: 2, x: 60, y: 370, size: 8.5, bold: false, maxWidth: 200, label: 'Datum i mjesto (42)' },
-        potpis: { page: 2, x: 60, y: 345, size: 10, bold: true, maxWidth: 250, label: 'Potpis (43)' }
+        prezime: { page: 0, x: 330, y: 633, size: 9, bold: true, maxWidth: 130, label: 'Prezime (1)' },
+        ime: { page: 0, x: 330, y: 598, size: 9, bold: true, maxWidth: 130, label: 'Ime (2)' },
+        roditelji: { page: 0, x: 57, y: 563, size: 8.5, bold: false, maxWidth: 400, label: 'Roditelji (3)' },
+        datum_rodenja: { page: 0, x: 330, y: 548, size: 8.5, bold: false, maxWidth: 125, label: 'Datum rođenja (4)' },
+        mjesto_rodenja: { page: 0, x: 57, y: 512, size: 8.5, bold: false, maxWidth: 400, label: 'Mjesto rođenja (5)' },
+        drzavljanstvo: { page: 0, x: 57, y: 486, size: 8.5, bold: false, maxWidth: 400, label: 'Državljanstvo (6)' },
+        orig_drz: { page: 0, x: 57, y: 460, size: 8.5, bold: false, maxWidth: 400, label: 'Orig. drž. (7)' },
+        pasos: { page: 0, x: 360, y: 169, size: 9, bold: true, maxWidth: 95, label: 'Broj pasoša (11)' },
+        mjesto_izdavanja: { page: 0, x: 260, y: 152, size: 8.5, bold: false, maxWidth: 195, label: 'Izdata od (12)' },
+        datum_izdavanja: { page: 0, x: 290, y: 136, size: 8.5, bold: false, maxWidth: 165, label: 'Datum izdavanja (13)' },
+        datum_vazenja: { page: 0, x: 310, y: 119, size: 8.5, bold: false, maxWidth: 145, label: 'Rok važenja (14)' },
+        zanimanje: { page: 1, x: 320, y: 802, size: 8.5, bold: false, maxWidth: 145, label: 'Zanimanje (17)' },
+        poslodavac: { page: 1, x: 56, y: 730, size: 8, bold: false, maxWidth: 400, label: 'Poslodavac (18)' },
+        drzava_odredista: { page: 1, x: 340, y: 709, size: 8.5, bold: false, maxWidth: 125, label: 'Država odredišta (19)' },
+        trajanje_boravka: { page: 1, x: 335, y: 499, size: 8, bold: false, maxWidth: 60, label: 'Trajanje boravka (24)' },
+        svrha: { page: 1, x: 135, y: 418, size: 8.5, bold: false, maxWidth: 320, label: 'Svrha (25)' },
+        host: { page: 1, x: 56, y: 361, size: 8, bold: false, maxWidth: 400, label: 'Host (26)' },
+        adresa_cg: { page: 1, x: 56, y: 309, size: 8.5, bold: false, maxWidth: 400, label: 'Adresa u CG (27)' },
+        troskovi: { page: 1, x: 56, y: 229, size: 8, bold: false, maxWidth: 400, label: 'Troškovi (28)' },
+        datum_dolaska: { page: 1, x: 340, y: 94, size: 8.5, bold: false, maxWidth: 120, label: 'Datum dolaska (30)' },
+        datum_odlaska: { page: 1, x: 340, y: 70, size: 8.5, bold: false, maxWidth: 120, label: 'Datum odlaska (31)' },
+        nacin_putovanja: { page: 1, x: 380, y: 45, size: 8.5, bold: false, maxWidth: 80, label: 'Način putovanja (32)' },
+        sup_ime: { page: 2, x: 360, y: 801, size: 8.5, bold: false, maxWidth: 200, label: 'Supružnik ime (33)' },
+        sup_prezime: { page: 2, x: 360, y: 775, size: 8.5, bold: false, maxWidth: 200, label: 'Supružnik prezime (34)' },
+        sup_prezime_rodj: { page: 2, x: 300, y: 739, size: 8.5, bold: false, maxWidth: 250, label: 'Prezime pri rođenju (35)' },
+        sup_datum_rodj: { page: 2, x: 370, y: 712, size: 8.5, bold: false, maxWidth: 180, label: 'Datum rođenja supružnika (36)' },
+        sup_mjesto_rodj: { page: 2, x: 370, y: 685, size: 8.5, bold: false, maxWidth: 180, label: 'Mjesto rođenja supružnika (37)' },
+        djeca_1: { page: 2, x: 75, y: 616, size: 8, bold: false, maxWidth: 400, label: 'Dijete 1 (38)' },
+        djeca_2: { page: 2, x: 75, y: 598, size: 8, bold: false, maxWidth: 400, label: 'Dijete 2 (38)' },
+        djeca_3: { page: 2, x: 75, y: 579, size: 8, bold: false, maxWidth: 400, label: 'Dijete 3 (38)' },
+        adresa: { page: 2, x: 57, y: 137, size: 8.5, bold: false, maxWidth: 450, label: 'Adresa podnosioca (40)' },
+        telefon: { page: 2, x: 57, y: 105, size: 8.5, bold: false, maxWidth: 300, label: 'Telefon (41)' },
+        datum_mjesto: { page: 2, x: 330, y: 93, size: 8.5, bold: false, maxWidth: 220, label: 'Datum i mjesto (42)' }
     };
 }
 var vizaFields = {};
@@ -532,24 +598,39 @@ var selectedVizaFieldKey = null;
 var vizaImgCache = {};
 
 async function loadVizaFields() {
-    if (data.vizaFields && Object.keys(data.vizaFields).length > 0) vizaFields = JSON.parse(JSON.stringify(data.vizaFields));
+    if (data.vizaFieldsV2 && Object.keys(data.vizaFieldsV2).length > 0) vizaFields = JSON.parse(JSON.stringify(data.vizaFieldsV2));
     else vizaFields = getDefaultVizaFields();
 }
 async function saveVizaFields() {
-    data.vizaFields = JSON.parse(JSON.stringify(vizaFields));
-    await saveToCloud();
+    data.vizaFieldsV2 = JSON.parse(JSON.stringify(vizaFields));
+    if (!await saveToCloud()) return;
     document.getElementById('vizaEditorStatus').textContent = '✅ Sačuvano';
     toast('✅ Pozicije vize sačuvane');
 }
 
 // ==================== INIT ====================
-window.login = function() {
+async function udji() {
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appContent').style.display = 'block';
     loadLocal(); renderMain();
-    loadFromCloud().then(() => { loadVizaFields(); renderMain(); });
+    await loadFromCloud(); await loadVizaFields(); renderMain();
+}
+window.login = async function() {
+    if (!supabaseClient) { toast('Nema veze sa serverom. Osvježite stranicu.', true); return; }
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginLozinka').value;
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) { toast('Prijava nije uspjela. Provjerite email, lozinku i internet vezu.', true); return; }
+    document.getElementById('loginLozinka').value = '';
+    await udji();
 };
-window.logout = function() {
+window.logout = async function() {
+    await redSnimanja;
+    const nesacuvano = localStorage.getItem('dokumenti_dirty') === '1';
+    if (supabaseClient) await supabaseClient.auth.signOut({ scope: 'local' });
+    if (!nesacuvano) { localStorage.removeItem('dokumenti_data'); data = { objekti: [] }; }
+    document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+    document.getElementById('mainContent').innerHTML = '';
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('appContent').style.display = 'none';
     aktivniObjektId = null; aktivniFolder = null;
@@ -572,8 +653,8 @@ function renderObjekti() {
                 <button class="btn btn-sm btn-warning" onclick="urediObjekt('${o.id}')">✏️</button>
                 <button class="btn btn-sm btn-danger" onclick="obrisiObjekt('${o.id}')">🗑</button>
             </div>
-            <h3>🏢 ${o.naziv}</h3>
-            <div style="font-size:13px;color:#666;">${o.adresa || ''}<br>Smještaj: ${o.adresa_smjestaja || '-'}<br>PIB: ${o.pib || '-'}<br>👥 ${br} radnika</div>
+            <h3>🏢 ${esc(o.naziv)}</h3>
+            <div style="font-size:13px;color:#666;">${esc(o.adresa)}<br>Smještaj: ${esc(o.adresa_smjestaja || '-')}<br>PIB: ${esc(o.pib || '-')}<br>👥 ${br} radnika</div>
         </div>`;
     });
     c.innerHTML = html + '</div>';
@@ -582,7 +663,7 @@ function renderFolderi() {
     const c = document.getElementById('mainContent');
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     if (!o) { aktivniObjektId = null; renderMain(); return; }
-    let html = `<div class="breadcrumb"><a onclick="idiNaObjekte()">🏢 Objekti</a> › <b>${o.naziv}</b></div><div class="grid">`;
+    let html = `<div class="breadcrumb"><a onclick="idiNaObjekte()">🏢 Objekti</a> › <b>${esc(o.naziv)}</b></div><div class="grid">`;
     FOLDERI.forEach(f => {
         const br = (o.radnici || []).filter(r => r.dokumenti && r.dokumenti[f.id]).length;
         html += `<div class="card" onclick="otvoriFolder('${f.id}')" style="border-left-color:${f.boja};"><h3>${f.naziv}</h3><div style="font-size:13px;color:#666;">👥 ${br} radnika sa dokumentima</div></div>`;
@@ -593,7 +674,7 @@ function renderRadnici() {
     const c = document.getElementById('mainContent');
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     const f = FOLDERI.find(x => x.id === aktivniFolder);
-    let html = `<div class="breadcrumb"><a onclick="idiNaObjekte()">🏢 Objekti</a> › <a onclick="idiNaFoldere()">${o.naziv}</a> › <b>${f.naziv}</b></div>`;
+    let html = `<div class="breadcrumb"><a onclick="idiNaObjekte()">🏢 Objekti</a> › <a onclick="idiNaFoldere()">${esc(o.naziv)}</a> › <b>${f.naziv}</b></div>`;
     html += '<div style="margin-bottom:15px;display:flex;gap:8px;flex-wrap:wrap;"><button onclick="showUvoz()" class="btn btn-primary">📥 Uvezi radnike</button><button onclick="dodajRadnikaRucno()" class="btn btn-success">+ Dodaj ručno</button></div>';
     if (!o.radnici || o.radnici.length === 0) html += '<div class="no-data">Nema radnika.</div>';
     else {
@@ -601,12 +682,12 @@ function renderRadnici() {
             const ima = r.dokumenti && r.dokumenti[aktivniFolder];
             html += `<div class="radnik-card">
                 <div class="radnik-info" onclick="generisiDokumente(${idx})" style="display:flex;align-items:center;gap:10px;">
-                    ${r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="width:40px;height:40px;object-fit:cover;border-radius:5px;border:1px solid #ddd;">` : `<div style="width:40px;height:40px;background:#eee;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;">Nema</div>`}
+                    ${r.slika_pasosa || r.slika_path ? `<img data-idx="${idx}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:5px;border:1px solid #ddd;">` : `<div style="width:40px;height:40px;background:#eee;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;">Nema</div>`}
                     <div>
-                        <strong>${r.ime || ''} ${r.prezime || ''}</strong>
-                        <small>Pasoš: ${r.pasos || '-'} | ${r.zanimanje || '-'} | ${r.mjesto_rodenja || '-'}</small>
+                        <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>
+                        <small>Pasoš: ${esc(r.pasos || '-')} | ${esc(r.zanimanje || '-')} | ${esc(r.mjesto_rodenja || '-')}</small>
                         ${ima ? '<span class="badge" style="background:#d4edda;color:#155724;">✅ Ima dokumente</span>' : '<span class="badge" style="background:#fff3cd;color:#856404;">⚠️ Nema</span>'}
-                        ${r.tip_vize ? `<span class="badge" style="background:#e2e3ff;color:#3d3db3;">${r.tip_vize}</span>` : ''}
+                        ${r.tip_vize ? `<span class="badge" style="background:#e2e3ff;color:#3d3db3;">${esc(r.tip_vize)}</span>` : ''}
                     </div>
                 </div>
                 <div style="display:flex;gap:5px;">
@@ -618,6 +699,7 @@ function renderRadnici() {
         });
     }
     c.innerHTML = html;
+    c.querySelectorAll('img[data-idx]').forEach(async img => { img.src = await urlSlike(o.radnici[img.dataset.idx]); });
 }
 function idiNaObjekte() { aktivniObjektId = null; aktivniFolder = null; renderMain(); }
 function idiNaFoldere() { aktivniFolder = null; renderMain(); }
@@ -649,6 +731,7 @@ function urediObjekt(id) {
     document.getElementById('objKontakt').value = o.kontakt || '';
     document.getElementById('objKatastar').value = o.katastar || '';
     document.getElementById('objInfo').value = o.info || '';
+    document.getElementById('objLogoPreview').innerHTML = '';
     if (o.logo) document.getElementById('objLogoPreview').innerHTML = `<img src="${o.logo}" style="max-height:80px;">`;
     showModal('objektModal');
 }
@@ -659,18 +742,28 @@ async function sacuvajObjekt() {
     const podaci = { naziv, pib: document.getElementById('objPIB').value, pdv: document.getElementById('objPDV').value, adresa: document.getElementById('objAdresa').value, adresa_smjestaja: document.getElementById('objSmjestaj').value, telefon: document.getElementById('objTelefon').value, email: document.getElementById('objEmail').value, direktor: document.getElementById('objDirektor').value, jmbg: document.getElementById('objJMBG').value, mjesto: document.getElementById('objMjesto').value, kontakt: document.getElementById('objKontakt').value, katastar: document.getElementById('objKatastar').value, info: document.getElementById('objInfo').value };
     if (editingObjektId) { const o = data.objekti.find(x => x.id === editingObjektId); Object.assign(o, podaci); if (logo) o.logo = logo; }
     else data.objekti.push({ id: 'o_' + Date.now(), ...podaci, logo, radnici: [] });
-    await saveToCloud(); closeModal('objektModal'); renderMain(); toast('✅ Objekat sačuvan');
+    const ok = await saveToCloud(); closeModal('objektModal'); renderMain(); if (ok) toast('✅ Objekat sačuvan');
 }
 function ucitajLogo(event) {
     const file = event.target.files[0]; if (!file) return;
     const reader = new FileReader();
-    reader.onload = (e) => { document.getElementById('objLogoPreview').innerHTML = `<img src="${e.target.result}" style="max-height:80px;">`; };
+    reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+            const k = Math.min(1, 400 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            document.getElementById('objLogoPreview').innerHTML = `<img src="${c.toDataURL('image/png')}" style="max-height:80px;">`;
+        };
+        img.src = e.target.result;
+    };
     reader.readAsDataURL(file);
 }
 async function obrisiObjekt(id) {
-    if (!confirm('Obrisati objekat?')) return;
+    const o = data.objekti.find(x => x.id === id); if (!o) return;
+    if (!confirm(`Obrisati objekat "${o.naziv}" i sve njegove radnike (${(o.radnici || []).length})?`)) return;
     data.objekti = data.objekti.filter(x => x.id !== id);
-    await saveToCloud(); renderMain(); toast('🗑 Obrisano');
+    const ok = await saveToCloud(); renderMain(); if (ok) toast('🗑 Obrisano');
 }
 
 // ==================== UVOZ ====================
@@ -685,7 +778,7 @@ function normalizujDatum(v) {
     let s = String(v).trim().replace(/[^\d\/\-\.]/g, '');
     if (!s) return String(v).trim();
     let p = s.split(/[\/\-\.]+/).filter(x => x !== '');
-    if (p.length === 3) { let d = p[0].padStart(2, '0'), m = p[1].padStart(2, '0'), y = p[2]; if (y.length === 2) y = '20' + y; return `${d}.${m}.${y}`; }
+    if (p.length === 3) { if (p[0].length === 4) p.reverse(); let d = p[0].padStart(2, '0'), m = p[1].padStart(2, '0'), y = p[2]; if (y.length === 2) y = '20' + y; return `${d}.${m}.${y}`; }
     return String(v).trim();
 }
 function ocistiTelefon(v) {
@@ -701,37 +794,29 @@ function parsirajUvoz() {
     const radnici = [];
     let trenutni = null;
 
-    const prva = (linije[0] || '').toLowerCase();
-    if (prva.includes('ime') && prva.includes('prezime') && (prva.includes('pasoš') || prva.includes('pasos'))) {
-        const zag = prva.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.trim().replace(/^"|"$/g, ''));
+    const prva = bezKvaka(linije[0] || '');
+    if (prva.includes('ime') && prva.includes('prezime') && prva.includes('pasos')) {
+        const redovi = parseCSV(tekst);
+        const zag = redovi[0].map(bezKvaka);
         const find = (fn) => zag.findIndex(h => fn(h));
+        const je = (...n) => find(h => n.includes(h));
+        const ima = (...n) => find(h => n.every(x => h.includes(x)));
         const idx = {
-            ime: find(h => h === 'ime'), prezime: find(h => h === 'prezime'),
-            datum_rodenja: find(h => h.includes('datum') && h.includes('rođenja')),
-            mjesto_rodenja: find(h => h.includes('mjesto') && h.includes('rođenja')),
-            drzavljanstvo: find(h => h === 'državljanstvo'),
-            pasos: find(h => h.includes('pasoš') || h.includes('pasos')),
-            mjesto_izdavanja: find(h => h.includes('mjesto izdavanja')),
-            datum_izdavanja: find(h => h.includes('datum izdavanja')),
-            datum_vazenja: find(h => h.includes('datum važenja') || h.includes('datum vazenja')),
-            adresa: find(h => h === 'adresa'), telefon: find(h => h === 'telefon'),
-            zanimanje: find(h => h === 'zanimanje'), radno_mjesto: find(h => h === 'radno mjesto'),
-            kontakt_osoba: find(h => h.includes('kontakt osoba')), roditelji: find(h => h.includes('ime oca') || h === 'roditelji'),
-            pol: find(h => h === 'pol'), bracno: find(h => h.includes('bračno') || h.includes('bracno')),
-            plata: find(h => h.includes('plata')), ugovor_od: find(h => h === 'ugovor od'), ugovor_do: find(h => h === 'ugovor do'),
-            tip_vize: find(h => h.includes('tip vize')), trajanje_boravka: find(h => h.includes('trajanje boravka')),
-            nacin_putovanja: find(h => h.includes('način putovanja') || h.includes('nacin putovanja')),
-            iskustvo: find(h => h === 'iskustvo')
+            ime: je('ime'), prezime: je('prezime'),
+            datum_rodenja: ima('datum', 'rodjenja'), mjesto_rodenja: ima('mjesto', 'rodjenja'),
+            drzavljanstvo: je('drzavljanstvo'), pasos: je('broj pasosa', 'pasos'),
+            mjesto_izdavanja: ima('mjesto izdavanja'), datum_izdavanja: ima('datum izdavanja'),
+            datum_vazenja: ima('datum vazenja'), adresa: je('adresa'), telefon: je('telefon'),
+            zanimanje: je('zanimanje'), radno_mjesto: je('radno mjesto'),
+            kontakt_osoba: ima('kontakt osoba'), roditelji: find(h => h.includes('ime oca') || h === 'roditelji'),
+            pol: je('pol'), bracno: ima('bracno'), plata: ima('plata'), ugovor_od: je('ugovor od'), ugovor_do: je('ugovor do'),
+            tip_vize: ima('tip vize'), trajanje_boravka: ima('trajanje boravka'), nacin_putovanja: ima('nacin putovanja'), iskustvo: je('iskustvo')
         };
-        for (let i = 1; i < linije.length; i++) {
-            if (!linije[i].trim()) continue;
-            const cols = linije[i].split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.replace(/^"|"$/g, '').trim());
+        for (const red of redovi.slice(1)) {
             const r = {};
-            Object.entries(idx).forEach(([k, ci]) => { if (ci >= 0 && cols[ci] !== undefined && cols[ci] !== '') r[k] = cols[ci]; });
+            Object.entries(idx).forEach(([k, ci]) => { const v = (red[ci] || '').trim(); if (ci >= 0 && v) r[k] = v; });
             if (!r.ime && !r.prezime && !r.pasos) continue;
-            if (r.datum_rodenja) r.datum_rodenja = normalizujDatum(r.datum_rodenja);
-            if (r.datum_izdavanja) r.datum_izdavanja = normalizujDatum(r.datum_izdavanja);
-            if (r.datum_vazenja) r.datum_vazenja = normalizujDatum(r.datum_vazenja);
+            ['datum_rodenja','datum_izdavanja','datum_vazenja','ugovor_od','ugovor_do'].forEach(k => { if (r[k]) r[k] = normalizujDatum(r[k]); });
             if (r.telefon) r.telefon = ocistiTelefon(r.telefon);
             finalizujRadnika(r); radnici.push(r);
         }
@@ -785,9 +870,13 @@ function parsirajUvoz() {
 }
 function finalizujRadnika(r) {
     if (!r) return;
-    if (!r.drzavljanstvo) r.drzavljanstvo = 'EGYPTIAN';
+    if (!r.drzavljanstvo) r.drzavljanstvo = 'Egyptian';
     if (!r.ime) r.ime = 'Nepoznato'; if (!r.prezime) r.prezime = 'Nepoznato';
-    if (!r.pol) r.pol = 'M';
+    r.pol = /^(ž|z|f)/i.test(r.pol || '') ? 'Ž' : 'M';
+    const b = bezKvaka(r.bracno || '');
+    r.bracno = /^(married|ozenjen|udata|udat)/.test(b) ? 'Married' : /^(divorced|razveden)/.test(b) ? 'Divorced' : /^(widow|udov)/.test(b) ? 'Widow' : 'Single';
+    r.tip_vize = /prod|extension/.test(bezKvaka(r.tip_vize || '')) ? 'Produžetak' : 'Nova viza';
+    if (!r.plata) r.plata = '850';
     if (!r.tip_vize) r.tip_vize = 'Nova viza';
     if (!r.trajanje_boravka) r.trajanje_boravka = '180';
     if (!r.nacin_putovanja) r.nacin_putovanja = 'Avionom';
@@ -796,7 +885,7 @@ function prikaziUvozPreview() {
     const radnici = trenutniUvoz;
     if (radnici.length === 0) { document.getElementById('uvozPreview').innerHTML = '<div class="info-box info-danger">❌ Nisam prepoznao nijednog radnika.</div>'; return; }
     let html = `<div class="info-box info-success">✅ Prepoznato <strong>${radnici.length}</strong> radnika:</div><div style="overflow-x:auto;"><table><thead><tr><th>Ime</th><th>Prezime</th><th>Pasoš</th><th>Zanimanje</th></tr></thead><tbody>`;
-    radnici.forEach(r => { html += `<tr><td>${r.ime || '-'}</td><td>${r.prezime || '-'}</td><td>${r.pasos || '-'}</td><td>${r.zanimanje || '-'}</td></tr>`; });
+    radnici.forEach(r => { html += `<tr><td>${esc(r.ime || '-')}</td><td>${esc(r.prezime || '-')}</td><td>${esc(r.pasos || '-')}</td><td>${esc(r.zanimanje || '-')}</td></tr>`; });
     html += `</tbody></table></div><button onclick="potvrdiUvoz()" class="btn btn-success" style="width:100%;padding:12px;margin-top:15px;">✅ Dodaj ${radnici.length} radnika</button>`;
     document.getElementById('uvozPreview').innerHTML = html;
 }
@@ -809,14 +898,14 @@ async function potvrdiUvoz() {
         if (r.pasos) postoji = o.radnici.some(x => x.pasos === r.pasos);
         if (!postoji) { o.radnici.push(r); dodano++; }
     });
-    await saveToCloud(); closeModal('uvozModal'); renderMain(); toast(`✅ Dodano ${dodano} radnika`);
+    const ok = await saveToCloud(); closeModal('uvozModal'); renderMain(); if (ok) toast(`✅ Dodano ${dodano}, preskočeno ${trenutniUvoz.length - dodano} (isti pasoš)`);
 }
 
 // ==================== RADNIK CRUD ====================
 function dodajRadnikaRucno() {
     editingRadnikIndex = null;
     ['Ime','Prezime','DatumRodjenja','MjestoRodjenja','Pasos','MjestoIzdavanja','DatumIzdavanja','DatumVazenja','Adresa','Telefon','Zanimanje','Kontakt','RadnoMjesto','UgovorOd','UgovorDo','Plata','Roditelji','Iskustvo','TrajanjeBoravka','NacinPutovanja'].forEach(k => { const el = document.getElementById('rad' + k); if (el) el.value = ''; });
-    document.getElementById('radDrzavljanstvo').value = 'Egypt';
+    document.getElementById('radDrzavljanstvo').value = 'Egyptian';
     document.getElementById('radPol').value = 'M';
     document.getElementById('radBracno').value = 'Single';
     document.getElementById('radTipVize').value = 'Nova viza';
@@ -831,7 +920,7 @@ function urediRadnika(idx) {
     document.getElementById('radPrezime').value = r.prezime || '';
     document.getElementById('radDatumRodjenja').value = r.datum_rodenja || '';
     document.getElementById('radMjestoRodjenja').value = r.mjesto_rodenja || '';
-    document.getElementById('radDrzavljanstvo').value = r.drzavljanstvo || 'Egypt';
+    document.getElementById('radDrzavljanstvo').value = r.drzavljanstvo || '';
     document.getElementById('radPasos').value = r.pasos || '';
     document.getElementById('radMjestoIzdavanja').value = r.mjesto_izdavanja || '';
     document.getElementById('radDatumIzdavanja').value = r.datum_izdavanja || '';
@@ -851,8 +940,9 @@ function urediRadnika(idx) {
     document.getElementById('radTrajanjeBoravka').value = r.trajanje_boravka || '180';
     document.getElementById('radNacinPutovanja').value = r.nacin_putovanja || 'Avionom';
     document.getElementById('radIskustvo').value = r.iskustvo || '';
-    document.getElementById('radSlikaPreview').innerHTML = r.slika_pasosa ? `<img src="${r.slika_pasosa}" style="max-height:100px;">` : '';
+    document.getElementById('radSlikaPreview').innerHTML = '';
     showModal('radnikModal');
+    urlSlike(r).then(u => { if (u && editingRadnikIndex === idx) document.getElementById('radSlikaPreview').innerHTML = `<img src="${esc(u)}" style="max-height:100px;">`; });
 }
 function previewPasoš(event) {
     const file = event.target.files[0]; if (!file) return;
@@ -880,19 +970,20 @@ async function sacuvajRadnika() {
         iskustvo: document.getElementById('radIskustvo').value.trim()
     };
     const fi = document.getElementById('radSlikaPasoša');
-    if (fi && fi.files.length > 0) { toast('⏳ Upload...'); novi.slika_pasosa = await uploadPasoš(fi.files[0], novi.pasos || ('r_' + Date.now())); }
-    else if (editingRadnikIndex !== null) { const s = o.radnici[editingRadnikIndex]; if (s.slika_pasosa) novi.slika_pasosa = s.slika_pasosa; }
-    if (editingRadnikIndex !== null) { const s = o.radnici[editingRadnikIndex]; novi.dokumenti = s.dokumenti || {}; o.radnici[editingRadnikIndex] = novi; }
-    else o.radnici.push(novi);
+    const stari = editingRadnikIndex !== null ? o.radnici[editingRadnikIndex] : {};
+    const spojen = { ...stari, ...novi };
+    if (fi && fi.files.length > 0) { toast('⏳ Upload...'); delete spojen.slika_pasosa; delete spojen.slika_path; Object.assign(spojen, await uploadPasoš(fi.files[0])); }
+    if (editingRadnikIndex !== null) o.radnici[editingRadnikIndex] = spojen;
+    else o.radnici.push(spojen);
     document.getElementById('radSlikaPasoša').value = '';
     document.getElementById('radSlikaPreview').innerHTML = '';
-    await saveToCloud(); closeModal('radnikModal'); renderMain(); toast('✅ Radnik sačuvan');
+    const ok = await saveToCloud(); closeModal('radnikModal'); renderMain(); if (ok) toast('✅ Radnik sačuvan');
 }
 async function obrisiRadnika(idx) {
     if (!confirm('Obrisati radnika?')) return;
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     o.radnici.splice(idx, 1);
-    await saveToCloud(); renderMain(); toast('🗑 Obrisano');
+    const ok = await saveToCloud(); renderMain(); if (ok) toast('🗑 Obrisano');
 }
 
 // ==================== GENERISANJE ====================
@@ -900,11 +991,11 @@ function generisiDokumente(idx) {
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     const r = o.radnici[idx];
     const tipovi = TIPOVI_DOK[aktivniFolder] || [];
-    let html = `<div class="info-box info-info"><strong>Radnik:</strong> ${r.ime} ${r.prezime}<br><strong>Pasoš:</strong> ${r.pasos || '-'}<br><strong>Tip vize:</strong> ${r.tip_vize || 'Nova viza'}</div>`;
+    let html = `<div class="info-box info-info"><strong>Radnik:</strong> ${esc(r.ime)} ${esc(r.prezime)}<br><strong>Pasoš:</strong> ${esc(r.pasos || '-')}<br><strong>Tip vize:</strong> ${esc(r.tip_vize || 'Nova viza')}</div>`;
     html += '<div class="grid-2"><div class="form-group"><label>Datum izdavanja:</label>';
-    html += `<input type="date" id="genDatum" value="${new Date().toISOString().slice(0,10)}"></div>`;
+    html += `<input type="date" id="genDatum" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}"></div>`;
     html += '<div class="form-group"><label>Mjesto:</label>';
-    html += `<input type="text" id="genMjesto" value="${o.mjesto || 'Budva'}"></div></div>`;
+    html += `<input type="text" id="genMjesto" value="${esc(o.mjesto || 'Budva')}"></div></div>`;
     html += '<div style="margin:10px 0;"><button onclick="stiklirajSve()" class="btn btn-secondary btn-sm">✅ Štikliraj sve</button> <button onclick="odstiklirajSve()" class="btn btn-secondary btn-sm">⬜ Odštikliraj sve</button></div>';
     html += '<h3 style="margin-top:15px;font-size:16px;">Odaberi dokumente:</h3><div style="background:#f8f9fa;padding:15px;border-radius:6px;">';
     tipovi.forEach(t => {
@@ -939,7 +1030,7 @@ async function generisiOdabrane(idx) {
             const body = bodyMatch ? bodyMatch[1] : html;
             return `<div class="dokument" style="${i > 0 ? 'page-break-before:always;' : ''}">${body}</div>`;
         }).join('');
-        const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${r.ime || ''} ${r.prezime || ''}</title>
+        const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(r.ime)} ${esc(r.prezime)}</title>
         <style>
             @page { size: A4 portrait; margin: 12mm; }
             body { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.4; color: #000; padding: 8px; }
@@ -976,6 +1067,7 @@ function otvoriPreviewPDF(pdfBytes, fileName) {
     const blob = new Blob([pdfBytes], { type: 'application/pdf' });
     previewBlobUrl = URL.createObjectURL(blob);
     previewFileName = fileName || 'dokument.pdf';
+    document.getElementById('previewFrame').removeAttribute('srcdoc');
     document.getElementById('previewFrame').src = previewBlobUrl;
     document.getElementById('previewTitle').textContent = '📄 ' + previewFileName;
     document.getElementById('btnDownload').textContent = '⬇️ Preuzmi PDF';
@@ -1011,6 +1103,7 @@ function openPreviewNewTab() {
 }
 
 // ==================== GENERISANJE HTML DOKUMENTA ====================
+function formatDatum(d) { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}.${m[1]}.` : (d || ''); }
 function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
     const bg = DOC_BACKGROUNDS[tip] || '';
     const values = {
@@ -1021,23 +1114,23 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
         datum_vazenja: r.datum_vazenja || '', adresa: r.adresa || '',
         zanimanje: r.zanimanje || '', radno_mjesto: r.radno_mjesto || '',
         ugovor_od: r.ugovor_od || '', ugovor_do: r.ugovor_do || '',
-        plata: r.plata || '', iskustvo: r.iskustvo || '',
-        trajanje: (r.trajanje_boravka || '180') + ' days',
+        plata: r.plata || '850', iskustvo: r.iskustvo || '',
+        trajanje: (r.trajanje_boravka || '180') + (tip === 'pozivno' ? ' dana' : ' days'),
         naziv: o.naziv || '', adresa_firme: o.adresa || '',
         adresa_smjestaja: o.adresa_smjestaja || o.adresa || '',
         pib: o.pib || '', pdv: o.pdv || '', direktor: o.direktor || '',
         jmbg: o.jmbg || '', kontakt: o.kontakt || o.telefon || '',
-        telefon: o.telefon || '', mjesto: mjesto, datum: datum,
+        telefon: o.telefon || '', mjesto: mjesto, datum: formatDatum(datum),
         katastar: o.katastar || '', info: o.info || ''
     };
-    let filled = bg.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (m, k) => values[k] !== undefined ? values[k] : '');
+    let filled = bg.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (m, k) => values[k] !== undefined ? esc(values[k]) : '');
     const memorandum = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:12px;">
             <div>
-                <div style="font-size:13px;font-weight:bold;font-family:Arial;">${o.naziv || 'CENTRO D.O.O'}</div>
+                <div style="font-size:13px;font-weight:bold;font-family:Arial;">${esc(o.naziv || 'CENTRO D.O.O')}</div>
                 <div style="font-size:9.5px;margin-top:2px;font-family:Arial;">
-                    ${o.adresa || ''}<br>
-                    Tel: ${o.telefon || ''} | PIB: ${o.pib || ''} | PDV: ${o.pdv || ''}
+                    ${esc(o.adresa)}<br>
+                    Tel: ${esc(o.telefon)} | PIB: ${esc(o.pib)} | PDV: ${esc(o.pdv)}
                 </div>
             </div>
             ${o.logo ? `<img src="${o.logo}" style="max-height:45px;">` : ''}
@@ -1066,8 +1159,19 @@ async function generisiVizaPDFPreview(o, r, datum, mjesto) {
         const bytes = await res.arrayBuffer();
         const pdfDoc = await PDFLib.PDFDocument.load(bytes);
         const pages = pdfDoc.getPages();
-        const font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
-        const fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        let font, fontBold, bezKvacica = false;
+        try {
+            const ucitaj = async (u) => { const x = await fetch(u); if (!x.ok) throw new Error(u); return x.arrayBuffer(); };
+            pdfDoc.registerFontkit(fontkit);
+            font = await pdfDoc.embedFont(await ucitaj('LiberationSans-Regular.ttf'), { subset: false });
+            fontBold = await pdfDoc.embedFont(await ucitaj('LiberationSans-Bold.ttf'), { subset: false });
+        } catch(e) {
+            console.error(e); bezKvacica = true;
+            font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+            fontBold = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        }
+        // Rezerva ako font ne može da se učita: osnovni PDF font nema č, ć, đ
+        const ocisti = (t) => bezKvacica ? String(t).replace(/đ/g, 'dj').replace(/Đ/g, 'Dj').replace(/[čć]/g, 'c').replace(/[ČĆ]/g, 'C').replace(/[^\x20-\x7EšžŠŽ]/g, '?') : String(t);
 
         function wrapText(text, maxW, size, f) {
             if (!text) return [];
@@ -1082,7 +1186,7 @@ async function generisiVizaPDFPreview(o, r, datum, mjesto) {
             if (!f || !value) return;
             const page = pages[f.page]; if (!page) return;
             const ff = f.bold ? fontBold : font;
-            const lines = wrapText(value, f.maxWidth || 200, f.size || 8.5, ff);
+            const lines = wrapText(ocisti(value), f.maxWidth || 200, f.size || 8.5, ff);
             lines.slice(0, 3).forEach((line, i) => {
                 page.drawText(line, { x: f.x, y: f.y - i * ((f.size || 8.5) + 1.5), size: f.size || 8.5, font: ff, color: PDFLib.rgb(0,0,0) });
             });
@@ -1091,7 +1195,7 @@ async function generisiVizaPDFPreview(o, r, datum, mjesto) {
             const p = pages[pageIdx]; if (p) p.drawText('X', { x, y, size, font: fontBold, color: PDFLib.rgb(0,0,0) });
         }
         const ime = (r.ime || '').toUpperCase(), prezime = (r.prezime || '').toUpperCase();
-        const drz = r.drzavljanstvo || 'EGYPTIAN', origDrz = r.originalno_drzavljanstvo || drz;
+        const drz = r.drzavljanstvo || 'Egyptian', origDrz = r.originalno_drzavljanstvo || drz;
         const poslodavac = `${o.naziv || ''} ${o.adresa || ''} ${o.telefon || ''}`.trim();
         const host = `${o.naziv || ''} ${o.adresa || ''} ${o.kontakt || o.telefon || ''}`.trim();
 
@@ -1117,41 +1221,23 @@ async function generisiVizaPDFPreview(o, r, datum, mjesto) {
         drawField('datum_dolaska', r.ugovor_od);
         drawField('datum_odlaska', r.ugovor_do);
         drawField('nacin_putovanja', r.nacin_putovanja || 'Avionom');
-        drawField('trajanje_boravka', (r.trajanje_boravka || '180') + ' dana');
+        drawField('trajanje_boravka', r.trajanje_boravka || '180');
         drawField('adresa', r.adresa);
-        drawField('telefon', r.telefon || r.kontakt_osoba);
-        drawField('datum_mjesto', `${mjesto || 'Budva'}, ${datum || ''}`);
-        drawField('potpis', `${ime} ${prezime}`);
+        drawField('telefon', r.telefon);
+        drawField('datum_mjesto', `${mjesto || 'Budva'}, ${formatDatum(datum)}`);
 
-        if (pages[0]) {
-            const p1 = pages[0]; const { width: W1, height: H1 } = p1.getSize();
-            if (String(r.pol || 'M').toUpperCase().startsWith('Ž')) drawX(0, W1 - 120, H1 - 425); else drawX(0, 70, H1 - 425);
-            const bs = (r.bracno || 'Single').toLowerCase();
-            if (bs === 'single') drawX(0, 70, H1 - 460);
-            else if (bs === 'married') drawX(0, 150, H1 - 460);
-            else if (bs === 'divorced') drawX(0, 230, H1 - 460);
-            drawX(0, 70, H1 - 520);
-            drawX(0, 70, H1 - 690);
-            if ((r.tip_vize || '').toLowerCase().includes('produž')) drawX(0, W1 - 75, H1 - 70, 10);
-            else drawX(0, W1 - 155, H1 - 70, 10);
-            if (r.slika_pasosa) {
-                try {
-                    let imgBytes;
-                    if (r.slika_pasosa.startsWith('data:')) { const b = r.slika_pasosa.split(',')[1]; const bin = atob(b); imgBytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) imgBytes[i] = bin.charCodeAt(i); }
-                    else { imgBytes = new Uint8Array(await (await fetch(r.slika_pasosa)).arrayBuffer()); }
-                    let img; try { img = await pdfDoc.embedJpg(imgBytes); } catch { img = await pdfDoc.embedPng(imgBytes); }
-                    p1.drawImage(img, { x: W1 - 110, y: H1 - 160, width: 88, height: 112 });
-                } catch(e) {}
-            }
-        }
-        if (pages[1]) {
-            const p2 = pages[1]; const { width: W2, height: H2 } = p2.getSize();
-            drawX(1, W2 - 150, H2 - 335);
-            drawX(1, W2 - 150, H2 - 400);
-            drawX(1, 70, H2 - 530);
-            drawX(1, 70, H2 - 405);
-            drawX(1, 70, H2 - 375);
-        }
+        // Kvadratići: koordinate su uzete iz samog viza.pdf. Potpis i fotografija ostaju prazni.
+        const X = (str, x, y) => drawX(str, x + 1.3, y + 1.5, 8);
+        X(0, (r.tip_vize || '').toLowerCase().includes('produž') ? 437 : 240, 685);
+        X(0, r.pol === 'Ž' ? 339 : 152, 445);
+        X(0, 152, { single: 427, married: 416, divorced: 405, widow: 383 }[(r.bracno || 'Single').toLowerCase()] || 372);
+        X(0, 152, 337);   // običan pasoš
+        X(0, 57, 51);     // 16: NE
+        X(1, 124, 572);   // viza D
+        X(1, 202, 543);   // jedan ulazak
+        X(1, 129, 435);   // svrha: ostalo
+        X(1, 56, 247);    // troškove snosi pravno lice
+        X(1, 202, 177);   // smještaj
         const pdfBytes = await pdfDoc.save();
         otvoriPreviewPDF(pdfBytes, `Viza_${prezime || 'radnik'}_${ime || ''}_${r.tip_vize === 'Produžetak' ? 'Produzetak' : 'Nova'}.pdf`);
         toast('✅ Viza PDF spremna u pregledu!');
@@ -1200,7 +1286,7 @@ async function renderVizaEditor() {
     html += '</div>';
     area.innerHTML = html;
     area.querySelectorAll('.viza-field').forEach(el => {
-        el.addEventListener('mousedown', (ev) => {
+        el.addEventListener('pointerdown', (ev) => {
             ev.preventDefault();
             const key = el.dataset.key;
             selectedVizaFieldKey = key;
@@ -1214,9 +1300,10 @@ async function renderVizaEditor() {
             const startX = ev.clientX, startY = ev.clientY;
             const origLeft = parseFloat(el.style.left), origTop = parseFloat(el.style.top);
             function onMove(e2) { const dx = e2.clientX - startX, dy = e2.clientY - startY; el.style.left = (origLeft + dx) + 'px'; el.style.top = (origTop + dy) + 'px'; }
-            function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); f.x = Math.round((parseFloat(el.style.left) / scale) * 10) / 10; f.y = Math.round((H - (parseFloat(el.style.top) / scale)) * 10) / 10; }
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup', onUp);
+            function onUp() { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', onUp); document.removeEventListener('pointercancel', onUp); f.x = Math.round((parseFloat(el.style.left) / scale) * 10) / 10; f.y = Math.round((H - (parseFloat(el.style.top) / scale)) * 10) / 10; }
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+            document.addEventListener('pointercancel', onUp);
         });
     });
 }
@@ -1241,19 +1328,25 @@ function resetVizaLayout() {
 }
 
 // ==================== UTILS ====================
-function showModal(id) { document.getElementById(id).classList.add('active'); }
+function showModal(id) {
+    const m = document.getElementById(id);
+    m.querySelectorAll('input[type=file]').forEach(i => { i.value = ''; });   // da slika od prethodnog radnika ne ostane izabrana
+    m.classList.add('active');
+}
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+let toastTimer;
 function toast(msg, error = false) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.className = 'toast' + (error ? ' error' : '');
     t.style.display = 'block';
-    setTimeout(() => t.style.display = 'none', 3000);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.style.display = 'none', error ? 6000 : 3000);
 }
-window.onclick = function(e) { if (e.target.classList.contains('modal')) e.target.classList.remove('active'); };
+// Klik pored prozora zatvara samo preglede, ne i forme sa unesenim podacima
+window.onclick = function(e) { if (['previewModal', 'generisiModal'].includes(e.target.id)) e.target.classList.remove('active'); };
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(console.warn);
-loadLocal();
-loadVizaFields();
+if (supabaseClient) supabaseClient.auth.getSession().then(({ data: d }) => { if (d.session) udji(); });
 console.log('✅ Aplikacija učitana.');
 </script>
 </body>
