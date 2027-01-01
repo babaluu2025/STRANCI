@@ -85,6 +85,7 @@
     <div class="header">
         <h1>📄 Dokumenti</h1>
         <div class="header-actions">
+            <button onclick="otvoriSablone()" class="btn btn-info">📝 Uredi dokumente</button>
             <button onclick="openVizaEditor()" class="btn btn-purple">⚙️ Uredi vizu</button>
             <button onclick="showNoviObjekt()" class="btn btn-success">+ Novi objekat</button>
             <button onclick="logout()" class="btn btn-danger">Odjava</button>
@@ -245,6 +246,34 @@
         <div style="margin-top:12px;display:flex;gap:8px;">
             <button onclick="saveVizaFields()" class="btn btn-success">💾 Sačuvaj pozicije vize</button>
             <span id="vizaEditorStatus" style="font-size:13px;color:#666;align-self:center;"></span>
+        </div>
+    </div>
+</div>
+
+<div id="sablonModal" class="modal">
+    <div class="modal-content wide">
+        <div class="modal-header"><h2>📝 Uredi dokumente</h2><button onclick="closeModal('sablonModal')" aria-label="Zatvori" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button></div>
+        <div class="editor-toolbar">
+            <select id="sabFolder" aria-label="Folder" onchange="listaSablona()"><option value="ambasada">Ambasada</option><option value="inspektor">Inspektor za strance</option></select>
+            <select id="sabDok" aria-label="Dokument" onchange="ucitajSablon()"></select>
+            <button onclick="noviSablon()" class="btn btn-success btn-sm">+ Novi dokument</button>
+            <button onclick="obrisiSablon()" class="btn btn-danger btn-sm">🗑 Obriši</button>
+        </div>
+        <div class="form-group"><label for="sabNaziv">Naziv dokumenta:</label><input type="text" id="sabNaziv"></div>
+        <label style="display:block;margin-bottom:10px;font-size:13px;"><input type="checkbox" id="sabMemo"> Zaglavlje firme i logo na vrhu</label>
+        <div class="editor-toolbar">
+            <button onclick="format('bold')" class="btn btn-secondary btn-sm">Podebljano</button>
+            <button onclick="format('underline')" class="btn btn-secondary btn-sm">Podvučeno</button>
+            <button onclick="format('justifyLeft')" class="btn btn-secondary btn-sm">Lijevo</button>
+            <button onclick="format('justifyCenter')" class="btn btn-secondary btn-sm">Sredina</button>
+            <button onclick="format('justifyRight')" class="btn btn-secondary btn-sm">Desno</button>
+            <select id="sabPolje" aria-label="Ubaci polje" onchange="ubaciPolje()"></select>
+        </div>
+        <div class="info-box info-info">Označite tekst koji se mijenja (npr. ime radnika) pa iz liste „Ubaci polje“ izaberite šta tu dolazi. Žuto označeno aplikacija sama popunjava.</div>
+        <iframe id="sabOkvir" class="preview-frame" title="Tekst dokumenta"></iframe>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="sacuvajSablon()" class="btn btn-success">💾 Sačuvaj dokument</button>
+            <button onclick="vratiSablon()" class="btn btn-warning">Vrati originalni tekst</button>
         </div>
     </div>
 </div>
@@ -1135,11 +1164,99 @@ async function obrisiRadnika(idx) {
     const ok = await saveToCloud(); renderMain(); if (ok) toast('🗑 Obrisano');
 }
 
+// ==================== UREĐIVANJE DOKUMENATA ====================
+const POLJA_DOK = { 'Radnik': { ime: 'Ime', prezime: 'Prezime', datum_rodenja: 'Datum rođenja', pasos: 'Broj pasoša', adresa: 'Adresa', mjesto_izdavanja: 'Pasoš izdat od', datum_izdavanja: 'Datum izdavanja pasoša', datum_vazenja: 'Pasoš važi do', zanimanje: 'Zanimanje', zanimanje_en: 'Zanimanje (engleski)', radno_mjesto: 'Radno mjesto', ugovor_od: 'Ugovor od', ugovor_do: 'Ugovor do', plata: 'Plata', trajanje_dani: 'Trajanje (dana)', mjeseci: 'Trajanje (mjeseci)', drz_en: 'Država (engleski)', drz_gen: 'Državljanin ... (Egipta)', drz_lok: 'U državi ... (Egiptu)', '@iskustvo': 'Radno iskustvo (lista)', '@posrednik': 'Pasus o posredniku' },
+    'Firma': { naziv: 'Naziv firme', adresa_firme: 'Adresa firme', adresa_smjestaja: 'Adresa smještaja', pib: 'PIB', pdv: 'PDV', direktor: 'Direktor', jmbg: 'JMBG direktora', kontakt: 'Kontakt telefon', katastar: 'Katastar', info: 'Opis firme', stranci: 'Zaposleni stranci' },
+    'Dokument': { mjesto: 'Mjesto', mjesto_lok: 'U mjestu ... (Baru)', mjesto_gen: 'Iz mjesta ... (Bara)', datum: 'Datum' } };
+function listaDokumenata(f) { return data.sabloni?.lista?.[f] || TIPOVI_DOK[f] || []; }
+function tekstSablona(id) { return data.sabloni?.tekst?.[id] ?? DOC_BACKGROUNDS[id] ?? ''; }
+function imaMemorandum(id) { return data.sabloni?.memo?.[id] ?? !BEZ_MEMORANDUMA.includes(id); }
+function mojiSabloni() {
+    if (!data.sabloni) data.sabloni = { lista: {}, tekst: {}, memo: {} };
+    const f = document.getElementById('sabFolder').value;
+    if (!data.sabloni.lista[f]) data.sabloni.lista[f] = TIPOVI_DOK[f].map(t => ({ ...t }));
+    return data.sabloni.lista[f];
+}
+function otvoriSablone() {
+    document.getElementById('sabPolje').innerHTML = '<option value="">➕ Ubaci polje</option>' + Object.entries(POLJA_DOK).map(([g, p]) => `<optgroup label="${g}">${Object.entries(p).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`).join('') + '<option value="?">✍️ Pitaj me pri štampanju...</option>';
+    showModal('sablonModal'); listaSablona();
+}
+function listaSablona(izabran) {
+    const lista = listaDokumenata(document.getElementById('sabFolder').value);
+    const sel = document.getElementById('sabDok');
+    sel.innerHTML = lista.map(t => `<option value="${esc(t.id)}">${esc(t.naziv)}</option>`).join('');
+    if (izabran) sel.value = izabran;
+    ucitajSablon();
+}
+function ucitajSablon() {
+    const id = document.getElementById('sabDok').value;
+    const t = listaDokumenata(document.getElementById('sabFolder').value).find(x => x.id === id);
+    document.getElementById('sabNaziv').value = t ? t.naziv : '';
+    document.getElementById('sabMemo').checked = !!t && imaMemorandum(id);
+    const html = tekstSablona(id).replace(/\{\{[^{}<>]+\}\}/g, '<mark>$&</mark>');
+    document.getElementById('sabOkvir').srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>${DOC_CSS} body{background:#fff;padding:20px;} mark{background:#ffe58a;}</style></head><body contenteditable="true">${html}</body></html>`;
+}
+function format(naredba) { const w = document.getElementById('sabOkvir').contentWindow; w.focus(); w.document.execCommand(naredba); }
+function ubaciPolje() {
+    const sel = document.getElementById('sabPolje'); let k = sel.value; sel.value = '';
+    if (k === '?') { const n = (prompt('Šta treba upisati? (npr. Broj ugovora)') || '').replace(/[{}<>]/g, '').trim(); k = n ? '?' + n : ''; }
+    if (!k) return;
+    const w = document.getElementById('sabOkvir').contentWindow; w.focus();
+    w.document.execCommand('insertHTML', false, `<mark>{{${esc(k)}}}</mark>&nbsp;`);
+}
+// Iz teksta izbacuje žute oznake i sve što može da izvrši kod (npr. kad se nalijepi sa interneta)
+function ocistiSablon(body) {
+    const kopija = body.cloneNode(true);
+    kopija.querySelectorAll('script,iframe,object,embed,link,meta,style').forEach(e => e.remove());
+    kopija.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); }));
+    kopija.querySelectorAll('mark').forEach(m => m.replaceWith(...m.childNodes));
+    return kopija.innerHTML;
+}
+async function sacuvajSablon() {
+    const id = document.getElementById('sabDok').value, naziv = document.getElementById('sabNaziv').value.trim();
+    if (!id || !naziv) { toast('Unesite naziv dokumenta', true); return; }
+    const tekst = ocistiSablon(document.getElementById('sabOkvir').contentDocument.body);
+    mojiSabloni().find(x => x.id === id).naziv = naziv;
+    data.sabloni.tekst[id] = tekst;
+    data.sabloni.memo[id] = document.getElementById('sabMemo').checked;
+    const ok = await saveToCloud(); listaSablona(id); if (ok) toast('✅ Dokument sačuvan');
+}
+async function noviSablon() {
+    const naziv = (prompt('Naziv novog dokumenta:') || '').trim(); if (!naziv) return;
+    const id = 'dok_' + Date.now();
+    mojiSabloni().push({ id, naziv });
+    data.sabloni.tekst[id] = `<h2>${esc(naziv.toUpperCase())}</h2><p>Tekst dokumenta...</p>`;
+    await saveToCloud(); listaSablona(id);
+}
+async function obrisiSablon() {
+    const id = document.getElementById('sabDok').value;
+    if (!id || !confirm(`Obrisati dokument "${document.getElementById('sabNaziv').value}" iz ovog foldera?`)) return;
+    const lista = mojiSabloni(); lista.splice(lista.findIndex(x => x.id === id), 1);
+    await saveToCloud(); listaSablona();
+}
+async function vratiSablon() {
+    const id = document.getElementById('sabDok').value;
+    if (!DOC_BACKGROUNDS[id]) { toast('Ovaj dokument nema originalni tekst', true); return; }
+    if (!confirm('Vratiti originalni tekst? Vaše izmjene teksta će se izgubiti.')) return;
+    if (data.sabloni) { delete data.sabloni.tekst[id]; delete data.sabloni.memo[id]; await saveToCloud(); }
+    ucitajSablon();
+}
+// Polja {{?Naziv}} aplikacija pita prije štampanja
+function pitajDodatna(tipovi) {
+    const odgovori = {};
+    for (const tip of tipovi) for (const m of tekstSablona(tip).matchAll(/\{\{(\?[^{}<>]+)\}\}/g)) {
+        if (m[1] in odgovori) continue;
+        const v = prompt(m[1].slice(1) + ':'); if (v === null) return null;
+        odgovori[m[1]] = v;
+    }
+    return odgovori;
+}
+
 // ==================== GENERISANJE ====================
 function generisiDokumente(idx) {
     const o = data.objekti.find(x => x.id === aktivniObjektId);
     const r = o.radnici[idx];
-    const tipovi = TIPOVI_DOK[aktivniFolder] || [];
+    const tipovi = listaDokumenata(aktivniFolder);
     let html = `<div class="info-box info-info"><strong>Radnik:</strong> ${esc(r.ime)} ${esc(r.prezime)}<br><strong>Pasoš:</strong> ${esc(r.pasos || '-')}<br><strong>Tip vize:</strong> ${esc(r.tip_vize || 'Nova viza')}</div>`;
     html += '<div class="grid-2"><div class="form-group"><label>Datum izdavanja:</label>';
     html += `<input type="date" id="genDatum" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}"></div>`;
@@ -1148,7 +1265,7 @@ function generisiDokumente(idx) {
     html += '<div style="margin:10px 0;"><button onclick="stiklirajSve()" class="btn btn-secondary btn-sm">✅ Štikliraj sve</button> <button onclick="odstiklirajSve()" class="btn btn-secondary btn-sm">⬜ Odštikliraj sve</button></div>';
     html += '<h3 style="margin-top:15px;font-size:16px;">Odaberi dokumente:</h3><div style="background:#f8f9fa;padding:15px;border-radius:6px;">';
     tipovi.forEach(t => {
-        html += `<label style="display:block;padding:8px;cursor:pointer;"><input type="checkbox" class="genDok" value="${t.id}" style="margin-right:8px;">${t.naziv}</label>`;
+        html += `<label style="display:block;padding:8px;cursor:pointer;"><input type="checkbox" class="genDok" value="${t.id}" style="margin-right:8px;">${esc(t.naziv)}</label>`;
     });
     html += `</div><button onclick="generisiOdabrane(${idx})" class="btn btn-success" style="width:100%;padding:14px;margin-top:15px;font-size:15px;">📄 Generiši odabrane</button>`;
     document.getElementById('generisiContent').innerHTML = html;
@@ -1164,6 +1281,8 @@ async function generisiOdabrane(idx) {
     const mjesto = document.getElementById('genMjesto').value;
     const odabrani = Array.from(document.querySelectorAll('.genDok:checked')).map(c => c.value);
     if (odabrani.length === 0) { toast('Odaberi barem jedan', true); return; }
+    const dodatna = pitajDodatna(odabrani.filter(t => t !== 'viza_obrazac'));
+    if (!dodatna) return;
     if (!r.dokumenti) r.dokumenti = {};
     if (!r.dokumenti[aktivniFolder]) r.dokumenti[aktivniFolder] = {};
     odabrani.forEach(tip => { r.dokumenti[aktivniFolder][tip] = { datum, mjesto, kreirano: new Date().toISOString() }; });
@@ -1174,7 +1293,7 @@ async function generisiOdabrane(idx) {
 
     if (htmlTipovi.length > 0 && !imaVizu) {
         const dijelovi = htmlTipovi.map((tip, i) => {
-            const html = generisiHTMLDokumenta(o, r, tip, datum, mjesto);
+            const html = generisiHTMLDokumenta(o, r, tip, datum, mjesto, dodatna);
             const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
             const body = bodyMatch ? bodyMatch[1] : html;
             return `<div class="dokument" style="${i > 0 ? 'page-break-before:always;' : ''}">${body}</div>`;
@@ -1250,7 +1369,7 @@ function openPreviewNewTab() {
 
 // ==================== GENERISANJE HTML DOKUMENTA ====================
 function formatDatum(d) { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}.${m[1]}.` : (d || ''); }
-function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
+function generisiHTMLDokumenta(o, r, tip, datum, mjesto, dodatna = {}) {
     const drz = drzavaOblici(r.drzavljanstvo);
     const dani = r.trajanje_boravka || '180';
     const datumTekst = formatDatum(datum).replace(/\.$/, '');
@@ -1279,10 +1398,11 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
         iskustvo: poslovi.length ? `<p>Imenovani posjeduje značajno radno iskustvo u ${esc(drz.lok)}, i to:</p><ul>${poslovi.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '',
         posrednik: posrednik ? `<p>Do gospodina <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>, došli smo putem gospodina ${esc(posrednik)}.${r.posrednik_rodbina === 'Da' ? ` Gospodin <strong>${esc(r.posrednik_ime)}</strong> je u srodstvu sa gospodinom <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>.` : ''}</p>` : ''
     };
-    const filled = (DOC_BACKGROUNDS[tip] || '')
+    const filled = tekstSablona(tip)
+        .replace(/\{\{(\?[^{}<>]+)\}\}/g, (m, k) => esc(dodatna[k]))
         .replace(/\{\{@(\w+)\}\}/g, (m, k) => blokovi[k] || '')
         .replace(/\{\{(\w+)\}\}/g, (m, k) => esc(values[k]));
-    const memorandum = BEZ_MEMORANDUMA.includes(tip) ? '' : `
+    const memorandum = !imaMemorandum(tip) ? '' : `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;font-size:11pt;line-height:1.2;">
             <div>
                 ${esc(o.naziv)}<br>adresa: ${esc(o.adresa)}<br>pib ${esc(o.pib)}, pdv ${esc(o.pdv)}<br>kontakt telefon ${esc(o.telefon)}<br>mail: ${esc(o.email)}${o.banka ? '<br>' + esc(o.banka) : ''}
