@@ -110,6 +110,8 @@
             <div class="form-group"><label>Kontakt telefon:</label><input type="text" id="objKontakt"></div>
             <div class="form-group"><label>List nepokretnosti / kat. parcela:</label><input type="text" id="objKatastar"></div>
         </div>
+        <div class="form-group"><label>Banka / žiro računi (u zaglavlju dokumenata):</label><input type="text" id="objBanka"></div>
+        <div class="form-group"><label>Zaposleni stranci (Šablon za vizu D, pitanje 5):</label><textarea id="objStranci" style="min-height:60px;"></textarea></div>
         <div class="form-group"><label>Opis firme (koristi se u Izjavi firme):</label><textarea id="objInfo" style="min-height:100px;"></textarea></div>
         <div class="form-group"><label>Logo firme:</label><input type="file" id="objLogo" accept="image/*" onchange="ucitajLogo(event)"><div id="objLogoPreview" style="margin-top:8px;"></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -184,8 +186,17 @@
             <div class="form-group"><label>Tip vize:</label><select id="radTipVize"><option value="Nova viza">Nova viza</option><option value="Produžetak">Produžetak</option></select></div>
             <div class="form-group"><label>Trajanje boravka (dana):</label><input type="text" id="radTrajanjeBoravka"></div>
             <div class="form-group"><label>Način putovanja:</label><input type="text" id="radNacinPutovanja"></div>
+            <div class="form-group"><label>Zanimanje na engleskom:</label><input type="text" id="radZanimanjeEn"></div>
+            <div class="form-group"><label>Posrednik (ime i prezime):</label><input type="text" id="radPosrednikIme"></div>
+            <div class="form-group"><label>Broj radne dozvole posrednika:</label><input type="text" id="radPosrednikDozvola"></div>
+            <div class="form-group"><label>Dozvola izdata u:</label><input type="text" id="radPosrednikIzdata"></div>
+            <div class="form-group"><label>Firma posrednika:</label><input type="text" id="radPosrednikFirma"></div>
+            <div class="form-group"><label>Ranije boravio van zemlje (prazno = NE):</label><input type="text" id="radBoravio"></div>
+            <div class="form-group"><label>Ranije radio van zemlje (prazno = NE):</label><input type="text" id="radRadio"></div>
+            <div class="form-group"><label>Spajanje porodice (prazno = NE):</label><input type="text" id="radPorodica"></div>
+            <div class="form-group"><label>Posrednik je rođak:</label><select id="radPosrednikRodbina"><option value="Ne">Ne</option><option value="Da">Da</option></select></div>
         </div>
-        <div class="form-group"><label>Iskustvo:</label><textarea id="radIskustvo" style="min-height:60px;"></textarea></div>
+        <div class="form-group"><label>Radno iskustvo (svaki posao u novom redu):</label><textarea id="radIskustvo" style="min-height:60px;"></textarea></div>
         <div class="form-group"><label>Slika pasoša:</label><input type="file" id="radSlikaPasoša" accept="image/*" onchange="previewPasoš(event)"><div id="radSlikaPreview" style="margin-top:10px;"></div></div>
         <button onclick="sacuvajRadnika()" class="btn btn-success" style="width:100%;padding:12px;">💾 Sačuvaj</button>
     </div>
@@ -251,141 +262,178 @@ const TIPOVI_DOK = {
         { id: 'izjava_firma', naziv: '1. Izjava firme' },
         { id: 'izjava_smjestaj', naziv: '2. Izjava o smještaju' },
         { id: 'izjava_notar', naziv: '3. Notarska izjava' },
-        { id: 'confirmation', naziv: '4. Confirmation Letter' }
+        { id: 'sablon_d', naziv: '4. Šablon za vizu D' }
     ],
     viza: [{ id: 'viza_obrazac', naziv: 'Zahtjev za vizu (43 polja)' }]
 };
 
 const DOC_BACKGROUNDS = {
     confirmation: `
-        <h2 style="text-align:center;margin:10px 0;font-family:Arial;font-size:15px;font-weight:bold;">CONFIRMATION LETTER</h2>
-        <p style="margin-top:12px;">To Whom it May Concern</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:12px;">
-            That <strong>{{ime}} {{prezime}}</strong>, born on <strong>{{datum_rodenja}}</strong>, passport number <strong>{{pasos}}</strong> with permanent address in <strong>{{adresa}}</strong>, has been appointed to work in our company on the position of <strong>{{zanimanje}}</strong>. This letter is issued due to regulation of consular affairs and issuance of work permit and can not be used for other purposes. If you need additional information do not hesitate to contact us.
-        </p>
-        <p style="margin-top:25px;">Sincerely,</p>
-        <p style="margin-top:25px;"><strong>{{direktor}}</strong><br>Executive director</p>
+        <h2 style="margin-top:38mm;">CONFIRMATION LETTER</h2>
+        <p style="margin-top:12mm;"><strong>To Whom it May Concern</strong></p>
+        <p style="margin-top:12mm;">That <strong>{{ime}} {{prezime}}</strong>, born on {{datum_rodenja}}, passport number <strong>{{pasos}}</strong> with permanent address on {{adresa}}, has been appointed to work in our company on the position of {{zanimanje_en}}. This letter is issued due to regulation of consular affairs and issuance of work permit and can not be used for other purposes. If you need additional information do not hesitate to contact us.</p>
+        <p style="margin-top:14mm;">Sincerely,</p>
+        <div class="potpis" style="margin-top:45mm;">{{direktor}}<br><br>director</div>
     `,
     invitation: `
-        <h2 style="text-align:center;margin:10px 0;font-family:Arial;font-size:15px;font-weight:bold;">INVITATION LETTER</h2>
-        <p style="margin-top:12px;">To Whom it May Concern</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:12px;">
-            That <strong>{{ime}} {{prezime}}</strong>, born on <strong>{{datum_rodenja}}</strong>, passport number <strong>{{pasos}}</strong> with permanent address in <strong>{{adresa}}</strong>, has been appointed to visit our hotel.
-        </p>
-        <p style="text-align:justify;line-height:1.5;margin-top:10px;">This letter is issued due to regulation of consular affairs and issuance of visa and can not be used for other purposes.</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:10px;">If you need additional information do not hesitate to contact us.</p>
-        <p style="margin-top:25px;">Sincerely,</p>
-        <p style="margin-top:15px;"><strong>{{mjesto}}, {{datum}} godine</strong></p>
-        <p style="margin-top:15px;"><strong>{{direktor}}</strong><br>director</p>
+        <p style="margin-top:30mm;"><strong>To Whom it May Concern</strong></p>
+        <h2 style="margin-top:30mm;">INVITATION LETTER</h2>
+        <p style="margin-top:12mm;">That <strong>{{ime}} {{prezime}}</strong>, born on {{datum_rodenja}}, passport number <strong>{{pasos}}</strong> with permanent address in {{adresa}}, has been appointed to visit our hotel.</p>
+        <p>This letter is issued due to regulation of consular affairs and issuance of visa and can not be used for other purposes.</p>
+        <p>If you need additional information do not hesitate to contact us.</p>
+        <p style="margin-top:5mm;">Sincerely,</p>
+        <p>{{mjesto}}, {{datum}} godine</p>
+        <div class="potpis" style="margin-top:32mm;">{{direktor}}<br><br>director</div>
     `,
     invitation_legal: `
-        <h2 style="text-align:center;margin:6px 0;font-family:Arial;font-size:13px;font-weight:bold;">INVITATION LETTER OF A LEGAL ENTITY</h2>
-        <h3 style="text-align:center;margin-bottom:8px;font-size:11px;">INVITATION LETTER</h3>
-        <p style="font-size:10pt;line-height:1.35;"><strong>{{naziv}} {{adresa_firme}}</strong> (name and headquarters of the legal entity - company)</p>
-        <p style="font-size:10pt;line-height:1.35;">PIB <strong>{{pib}}</strong> represented by <strong>{{direktor}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">JMBG: <strong>{{jmbg}}</strong> hereby invites:</p>
-        <p style="font-size:10pt;line-height:1.35;">1. <strong>{{ime}} {{prezime}}</strong> born <strong>{{datum_rodenja}}</strong>, <strong>{{mjesto_rodenja}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">Citizen of <strong>{{drzavljanstvo}}</strong>, holder of travel document no. <strong>{{pasos}}</strong>, issued in <strong>{{mjesto_izdavanja}}</strong>, on <strong>{{datum_izdavanja}}</strong>, valid until <strong>{{datum_vazenja}}</strong> with residence/stay in <strong>{{adresa}}</strong>, occupation <strong>{{zanimanje}}</strong>, employed at <strong>{{naziv}} {{adresa_firme}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">Visiting <strong>{{naziv}} {{adresa_firme}}</strong> from <strong>{{ugovor_od}}</strong>, 1 (ONCE) visit until <strong>{{ugovor_do}}</strong>, the total duration of stay in Montenegro being <strong>{{trajanje}}</strong>, for the purpose of <strong>WORKING ENGAGEMENT.</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">The appointed person(s) will stay at the address: <strong>{{adresa_smjestaja}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">Contact details: <strong>{{kontakt}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">The costs arising from the visitor's stay are borne by: third party bearing the costs: <strong>{{naziv}} {{adresa_firme}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">As a person authorized to represent the legal entity, I take full responsibility that, if necessary, I will bear all costs of the appointed person's stay in Montenegro, including costs of accommodation and sustenance, as well as costs of leaving Montenegro.</p>
-        <p style="font-size:10pt;line-height:1.35;">I also undertake to fulfill all obligations of the appointed person arising towards the Ministry of Internal Affairs of Montenegro by possibly placing the appointed person(s) in the Reception Center for Foreigners until forced removal from Montenegro.</p>
-        <p style="font-size:10pt;margin-top:10px;">In <strong>{{mjesto}}</strong>, <strong>{{datum}}</strong>.</p>
-        <p style="font-size:10pt;margin-top:6px;"><strong>{{direktor}}</strong><br>Director</p>
+        <div class="obrazac">
+        <div style="text-align:right;font-weight:bold;font-size:9pt;margin-top:8mm;">INVITATION LETTER OF A LEGAL ENTITY</div>
+        <h3 style="text-decoration:underline;">INVITATION LETTER</h3>
+        <p><strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(name and headquarters of the legal entity - company)</p>
+        <p><strong>PIB {{pib}}</strong> represented by <strong>{{direktor}}</strong><br>(tax identification number) (name and surname of the person authorized for representation)</p>
+        <p><strong>JMBG: {{jmbg}}</strong> hereby invites:<br>(unique identification number)</p>
+        <div style="margin-left:10mm;">
+        <div style="display:flex;justify-content:space-between;font-size:11.5pt;"><span>1. {{ime}} {{prezime}}</span><span>born <strong>{{datum_rodenja}}</strong></span></div>
+        <div>(name and surname) (date and place of birth)</div>
+        <p>Citizen of <strong>{{drz_en}}</strong>, holder of travel document no. <strong>{{pasos}}</strong>,<br>issued in {{drz_en}}, on <strong>{{datum_izdavanja}}</strong>, valid until <strong>{{datum_vazenja}}</strong><br>with residence/stay in {{drz_en}},<br>occupation <strong>{{zanimanje_en}}</strong>, employed at <strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(name and address of employer)</p>
+        <p>Visiting <strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong> from <strong>{{ugovor_od}}</strong>,<br><strong>1 (ONCE) visit</strong> until <strong>{{ugovor_do}}</strong>, with<br>(specify number of visits: 1, 2 or more times)<br>the total duration of stay of the appointed person(s) in Montenegro being <strong>{{trajanje_dani}} days</strong>, for the purpose of <strong>WORKING ENGAGEMENT.</strong></p>
+        <p>The appointed person(s) will stay at the address: <strong>{{adresa_smjestaja}}</strong></p>
+        <p>Contact details for all detailed information: <strong>{{kontakt}}</strong></p>
+        <p>The costs arising from the visitor's stay are borne by:</p>
+        <p>□ visitor personally: □ accommodation □ sustenance □ travel expenses<br>□ inviter (guarantor): □ accommodation □ sustenance □ travel expenses<br>□ third party bearing the costs: <strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(specify name of natural person/name of legal entity)</p>
+        <p><strong>As a person authorized to represent the legal entity, I take full responsibility that, if necessary, I will bear all costs of the appointed person's stay in Montenegro, including costs of accommodation and sustenance, as well as costs of leaving Montenegro.</strong></p>
+        <p><strong>I also undertake to fulfill all obligations of the appointed person arising towards the Ministry of Internal Affairs of Montenegro by possibly placing the appointed person(s) in the Reception Center for Foreigners until forced removal from Montenegro.</strong></p>
+        <p>In {{mjesto}}, <strong>{{datum}}</strong>.<br>(place and date)</p>
+        </div>
+        <div class="potpis"><strong>{{direktor}}<br>Director</strong></div>
+        </div>
     `,
     pozivno: `
-        <h2 style="text-align:center;margin:6px 0;font-family:Arial;font-size:13px;font-weight:bold;">POZIVNO PISMO</h2>
-        <h3 style="text-align:center;margin-bottom:8px;font-size:11px;">POZIVNO PISMO PRAVNOG LICA</h3>
-        <p style="font-size:10pt;line-height:1.35;"><strong>{{naziv}} {{adresa_firme}}</strong> (naziv i sjedište pravnog lica - društva)</p>
-        <p style="font-size:10pt;line-height:1.35;">PIB <strong>{{pib}}</strong> (poresko identifikacioni broj)</p>
-        <p style="font-size:10pt;line-height:1.35;">koju zastupa <strong>{{direktor}}</strong> [ime i prezime ovlašćenog lica],</p>
-        <p style="font-size:10pt;line-height:1.35;">JMBG: <strong>{{jmbg}}</strong> ovim poziva:</p>
-        <p style="font-size:10pt;line-height:1.35;">1. <strong>{{ime}} {{prezime}}</strong> rođen <strong>{{datum_rodenja}}</strong>, (ime i prezime) (datum i mjesto rođenja)</p>
-        <p style="font-size:10pt;line-height:1.35;">Državljanin <strong>{{drzavljanstvo}}</strong>, nosilac putne isprave br. <strong>{{pasos}}</strong> izdate u <strong>{{mjesto_izdavanja}}</strong>, dana <strong>{{datum_izdavanja}}</strong>, sa rokom važenja do <strong>{{datum_vazenja}}</strong> godine s prebivalištem u <strong>{{adresa}}</strong>, zanimanje <strong>{{zanimanje}}</strong>, zaposlen u <strong>{{naziv}} {{adresa_firme}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">U posjetu <strong>{{naziv}} {{adresa_firme}}</strong> u periodu od <strong>{{ugovor_od}}</strong>, 1 (JEDNA) posjeta do <strong>{{ugovor_do}}</strong>, s tim što će ukupno trajanje boravka u Crnoj Gori biti <strong>{{trajanje}}</strong>, u svrhu ZASNIVANJA RADNOG ODNOSA.</p>
-        <p style="font-size:10pt;line-height:1.35;">Imenovani/e će boraviti na adresi <strong>{{adresa_smjestaja}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">Podaci za kontakt: <strong>{{kontakt}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">Troškove koji proizilaze iz boravka posjetioca snosi: treća osoba koja snosi troškove <strong>{{naziv}} {{adresa_firme}}</strong></p>
-        <p style="font-size:10pt;line-height:1.35;">Kao osoba ovlašćena za zastupanje pravne osobe preuzimam punu odgovornost da ću, ukoliko bude potrebno, snositi sve troškove boravka imenovanog/ih u Crnoj Gori, uključujući i troškove smještaja i izdržavanja te troškove napuštanja Crne Gore.</p>
-        <p style="font-size:10pt;line-height:1.35;">Takođe se obavezujem da ću ispuniti sve obaveze imenovanog koje nastanu prema Ministarstvu unutrašnjih poslova Crne Gore eventualnim smještajem imenovanog/ih u Prihvatilište za strance do prinudnog udaljenja iz Crne Gore.</p>
-        <p style="font-size:10pt;margin-top:10px;">U <strong>{{mjesto}}</strong>, <strong>{{datum}}</strong>.</p>
-        <p style="font-size:10pt;margin-top:6px;"><strong>{{direktor}}</strong><br>director</p>
+        <div class="obrazac">
+        <div style="display:flex;justify-content:flex-end;gap:14mm;align-items:baseline;margin-top:8mm;"><strong style="letter-spacing:4px;font-size:12pt;">POZIVNO PISMO</strong><span style="font-size:8pt;">POZIVNO PISMO PRAVNOG LICA</span></div>
+        <p style="text-align:center;margin-top:3mm;"><strong class="veliko" style="font-size:11pt;">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(naziv i sjedište pravnog lica - društva)</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;"><div>PIB <strong>{{pib}}</strong><br>(poresko identifikacioni broj)</div><div>koju zastupa <strong>{{direktor}}</strong><br>[Ime i prezime ovlašćenog lica],</div></div>
+        <p style="margin-top:3mm;">JMBG: <strong>{{jmbg}}</strong> &nbsp;&nbsp;&nbsp;&nbsp; ovim poziva:<br>(jedinstveni matični broj)</p>
+        <div style="display:flex;justify-content:space-between;margin-top:3mm;"><strong>1. {{ime}} {{prezime}}</strong><span>rođen <strong>{{datum_rodenja}}</strong>,</span></div>
+        <p>(ime i prezime) (datum i mjesto rođenja)</p>
+        <p>Državljanin <strong>{{drz_gen}}</strong>, nosilac putne isprave br. <strong>{{pasos}}</strong><br>izdate u <strong>{{drz_lok}}</strong>, dana <strong>{{datum_izdavanja}}</strong>, sa rokom važenja do <strong>{{datum_vazenja}}</strong> godine s prebivalištem/boravištem u <strong>{{drz_lok}}</strong>, zanimanje <strong class="veliko">{{zanimanje}}</strong>, zaposlen u <strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(naziv i adresa poslodavca)</p>
+        <p>U posjetu <strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong> u periodu od <strong>{{ugovor_od}}</strong>,<br>1 <strong>(JEDNA)</strong> posjeta <strong>do {{ugovor_do}}</strong>, s tim<br>(navesti broj posjeta: 1, 2 ili više puta)<br>što će ukupno trajanje boravka imenovanog/ih u Crnoj Gori biti <strong>{{trajanje_dani}}</strong> dana, u svrhu <strong>ZASNIVANJA RADNOG ODNOSA.</strong></p>
+        <p>Imenovani/e će boraviti na adresi <strong>{{adresa_smjestaja}}</strong></p>
+        <p>Podaci za kontakt za sve detaljnije informacije: [telefon poslodavca] <strong>{{kontakt}}</strong></p>
+        <p>Troškove koji proizilaze iz boravka posjetioca snosi:</p>
+        <p>□ posjetilac lično: □ smještaj □ izdržavanje □ putni troškovi<br>□ pozivar (garant): □ smještaj □ izdržavanje □ putni troškovi<br>□ treća osoba koja snosi troškove <strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(navesti ime fizičke osobe/naziv pravne osobe)</p>
+        <p>Kao osoba ovlašćena za zastupanje pravne osobe preuzimam punu odgovornost da ću, ukoliko bude potrebno, snositi sve troškove boravka imenovanog/ih u Crnoj Gori, uključujući i troškove smještaja i izdržavanja te troškove napuštanja Crne Gore.</p>
+        <p>Takođe se obavezujem da ću ispuniti sve obaveze imenovanog koje nastanu prema Ministarstvu unutrašnjih poslova Crne Gore eventualnim smještajem imenovanog/ih u Prihvatilište za strance do prinudnog udaljenja iz Crne Gore.</p>
+        <div style="display:flex;justify-content:space-between;margin-top:6mm;"><div>U {{mjesto_lok}}, <strong>{{datum}}</strong>.<br>(mjesto i datum)</div><div style="text-align:center;">{{direktor}}<br>director</div></div>
+        </div>
     `,
     ponuda: `
-        <p>Po odluci menadžmenta preduzeća dana {{datum}} godine zaključuje se</p>
-        <h2 style="text-align:center;margin:12px 0;font-family:Arial;font-size:15px;font-weight:bold;">PONUDA O RADU</h2>
-        <p style="text-align:justify;line-height:1.4;"><strong>{{naziv}} {{adresa_firme}}, PIB: {{pib}} PDV: {{pdv}}</strong>, kao poslodavac (u daljem tekstu Poslodavac), s jedne strane</p>
-        <p style="text-align:justify;line-height:1.4;"><strong>{{ime}} {{prezime}}</strong>, državljanin {{drzavljanstvo}}, broj pasoša <strong>{{pasos}}</strong> izdatom <strong>{{datum_izdavanja}}</strong> godine sa rokom važenja do <strong>{{datum_vazenja}}</strong> godine kao zaposleni (u daljem tekstu Zaposleni) sa druge strane.</p>
-        <p style="margin-top:8px;"><strong>Član 1.</strong></p>
-        <p style="text-align:justify;line-height:1.4;"><strong>{{naziv}} {{adresa_firme}}</strong>, planira da zasnuje radni odnos sa <strong>{{ime}} {{prezime}}</strong>, državljaninom {{drzavljanstvo}} sa nivoom kvalifikacije obrazovanja I i II. Prijavljen na adresi {{adresa_smjestaja}} Zaposleni će obavljati poslove <strong>{{zanimanje}}</strong> u [{{radno_mjesto}}], sa svim aktivnostima koje se odnose na ovo radno mjesto.</p>
-        <p style="margin-top:6px;"><strong>Član 2.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni i Poslodavac prihvataju sva prava, obaveze i odgovornosti utvrđene zakonom.</p>
-        <p style="margin-top:6px;"><strong>Član 3.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni zasniva radni odnos na određeno vrijeme u trajanju od <strong>{{ugovor_od}}-{{ugovor_do}}</strong>. godine, a u periodu od dana dobijanja radne dozvole za privremeni boravak.</p>
-        <p style="margin-top:6px;"><strong>Član 4.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni će obavljati poslove u {{mjesto}}-u.</p>
-        <p style="margin-top:6px;"><strong>Član 5.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni zasniva radni odnos sa punim radnim vremenom u trajanju od 8 časova dnevno.</p>
-        <p style="margin-top:6px;"><strong>Član 6.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Radno vrijeme iznosi 40 časova nedeljno i raspoređuje se na sledeći način: osam časova dnevno od 08:00 do 16:00 časova jednokratno.</p>
-        <p style="margin-top:6px;"><strong>Član 7.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni ima pravo na odmor u toku dnevnog rada u trajanju od 30 minuta.</p>
-        <p style="margin-top:6px;"><strong>Član 8.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni ima, u skladu sa zakonom i kolektivnim ugovorom, pravo na korišćenje nedeljnog i godišnjeg odmora.</p>
-        <div style="page-break-before: always;"></div>
-        <p style="margin-top:0;"><strong>Član 9.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zarada zaposlenog utvrđuje se na osnovu dogovora sa poslodavcem, imajući u vidu kriterijume utvrđene zakonom i kolektivnim ugovorom.</p>
-        <p style="text-align:justify;line-height:1.4;">Zaposlenom pripada mjesečna zarada u iznosu od <strong>{{plata}},00 EUR</strong>.</p>
-        <p style="text-align:justify;line-height:1.4;">Poslodavac se obavezuje da Zaposlenom najmanje jednom mjesečno izvrši obračun zarade u skladu sa zakonom i isplati Zaposlenom neto zaradu i to najkasnije do 5-og dana svakog mjeseca.</p>
-        <p style="margin-top:6px;"><strong>Član 10.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni ima pravo na naknadu zarade u visini određeno Opštim kolektivnim ugovorom, za dane praznika u kojima se ne radi, za vrijeme godišnjeg odmora, plaćenog odsustva i slično.</p>
-        <p style="margin-top:6px;"><strong>Član 11.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Poslodavac se obavezuje da obezbjedi i sprovodi zaštitu na radu u skladu sa zakonom, propisanim mjerama i normativima zaštite na radu, odnosno kolektivnim ugovorom.</p>
-        <p style="margin-top:6px;"><strong>Član 12.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Zaposleni podliježe disciplinskoj odgovornosti u skladu sa zakonom.</p>
-        <p style="margin-top:6px;"><strong>Član 13.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Ako Zaposleni u radu, odnosno u vezi sa radom, namjerom ili iz krajnje nepažnje prouzrokuje štetu Poslodavcu, dužan je štetu nadoknaditi, u skladu sa zakonom i kolektivnim ugovorom.</p>
-        <p style="margin-top:6px;"><strong>Član 14.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Poslodavac se obavezuje da odmah po postupanju Zaposlenog na rad podnese propisane prijave i uplaćuje propisane doprinose na zaradu.</p>
-        <p style="margin-top:6px;"><strong>Član 15.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Poslodavac se obavezuje da za slučaj prestanka radnog odnosa Zaposlenom vrati uredno popunjenu radnu knjižicu.</p>
-        <p style="margin-top:6px;"><strong>Član 16.</strong></p>
-        <p style="text-align:justify;line-height:1.4;">Ova ponuda je sačinjena u dva primjerka od kojih svaka strana zadržava po dva, a jedan primjerak se prilaže Ministarstvu unutrašnjih poslova u svrhu dobijanja dozvole za privremeni boravak i rad Zaposlenog.</p>
-        <p style="margin-top:15px;">Zaposleni<br><strong>{{ime}} {{prezime}}</strong></p>
-        <p style="margin-top:10px;">Poslodavac/Direktor<br><strong>{{direktor}}</strong></p>
-        <p style="margin-top:10px;">M.P</p>
+        <div class="ponuda">
+        <p style="text-align:center;margin-top:8mm;">Po odluci menadžmenta preduzeća dana {{datum}} godine zaključuje se</p>
+        <h2>PONUDA O RADU</h2>
+        <p><strong>{{naziv}}, {{adresa_firme}}, PIB: {{pib}} PDV: {{pdv}},</strong> kao poslodavac (u daljem tekstu Poslodavac), s jedne strane</p>
+        <p style="text-align:center;">i</p>
+        <p><strong>{{ime}} {{prezime}}</strong>, državljanin <strong>{{drz_gen}}</strong>, broj pasoša <strong>{{pasos}}</strong> izdatom <strong>{{datum_izdavanja}}</strong> godine sa rokom važenja do <strong>{{datum_vazenja}}</strong> godine kao zaposleni (u daljem tekstu Zaposleni) sa druge strane.</p>
+        <h4>Član 1.</h4>
+        <p><strong>{{naziv}}, {{adresa_firme}}</strong>, planira da zasnuje radni odnos sa <strong>{{ime}} {{prezime}}</strong>, državljaninom <strong>{{drz_gen}}</strong> sa nivoom kvalifikacije obrazovanja I i II. Prijavljen na adresi {{adresa_smjestaja}}. Zaposleni će obavljati poslove <strong>{{zanimanje}}</strong> u [{{radno_mjesto}}], sa svim aktivnostima koje se odnose na ovo radno mjesto.</p>
+        <h4>Član 2.</h4><p>Zaposleni i Poslodavac prihvataju sva prava, obaveze i odgovornosti utvrđene zakonom.</p>
+        <h4>Član 3.</h4><p>Zaposleni zasniva radni odnos na određeno vrijeme u trajanju od <strong>{{ugovor_od}}–{{ugovor_do}}.</strong> godine, a u periodu od dana dobijanja radne dozvole za privremeni boravak.</p>
+        <h4>Član 4.</h4><p>Zaposleni će obavljati poslove u {{mjesto_lok}}.</p>
+        <h4>Član 5.</h4><p>Zaposleni zasniva radni odnos sa punim radnim vremenom u trajanju od 8 časova dnevno.</p>
+        <h4>Član 6.</h4><p>Radno vrijeme iznosi 40 časova nedeljno i raspoređuje se na sledeći način: osam časova dnevno od 08:00 do 16:00 časova jednokratno.</p>
+        <h4>Član 7.</h4><p>Zaposleni ima pravo na odmor u toku dnevnog rada u trajanju od 30 minuta.</p>
+        <h4>Član 8.</h4><p>Zaposleni ima, u skladu sa zakonom i kolektivnim ugovorom, pravo na korišćenje nedeljnog i godišnjeg odmora.</p>
+        <h4>Član 9.</h4><p>Zarada zaposlenog utvrđuje se na osnovu dogovora sa poslodavcem, imajući u vidu kriterijume utvrđene zakonom i kolektivnim ugovorom.<br>Zaposlenom pripada mjesečna zarada u iznosu od <strong>{{plata}},00 EUR.</strong><br>Poslodavac se obavezuje da Zaposlenom najmanje jednom mjesečno izvrši obračun zarade u skladu sa zakonom i isplati Zaposlenom neto zaradu i to najkasnije do 5-og dana svakog mjeseca.</p>
+        <div style="break-before:page;page-break-before:always;height:12mm;"></div>
+        <h4>Član 10.</h4><p>Zaposleni ima pravo na naknadu zarade u visini određeno Opštim kolektivnim ugovorom, za dane praznika u kojima se ne radi, za vrijeme godišnjeg odmora, plaćenog odsustva i slično.</p>
+        <h4>Član 11.</h4><p>Poslodavac se obavezuje da obezbjedi i sprovodi zaštitu na radu u skladu sa zakonom, propisanim mjerama i normativima zaštite na radu, odnosno kolektivnim ugovorom.</p>
+        <h4>Član 12.</h4><p>Zaposleni podliježe disciplinskoj odgovornosti u skladu sa zakonom.</p>
+        <h4>Član 13.</h4><p>Ako Zaposleni u radu, odnosno u vezi sa radom, namjerom ili iz krajnje nepažnje prouzrokuje štetu Poslodavcu, dužan je štetu nadoknaditi, u skladu sa zakonom i kolektivnim ugovorom.</p>
+        <h4>Član 14.</h4><p>Poslodavac se obavezuje da odmah po postupanju Zaposlenog na rad podnese propisane prijave i uplaćuje propisane doprinose na zaradu.</p>
+        <h4>Član 15.</h4><p>Poslodavac se obavezuje da za slučaj prestanka radnog odnosa Zaposlenom vrati uredno popunjenu radnu knjižicu.</p>
+        <h4>Član 16.</h4><p>Ova ponuda je sačinjena u dva primjerka od kojih svaka strana zadržava po dva, a jedan primjerak se prilaže Ministarstvu unutrašnjih poslova u svrhu dobijanja dozvole za privremeni boravak i rad Zaposlenog.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20mm;text-align:center;margin-top:16mm;">
+            <div><strong>Zaposleni<br><br>{{ime}} {{prezime}}</strong><div style="border-bottom:1px solid #000;height:12mm;"></div></div>
+            <div><strong>Poslodavac/Direktor</strong><br><br>{{direktor}}<div style="border-bottom:1px solid #000;height:12mm;"></div></div>
+        </div>
+        <p style="text-align:center;margin-top:12mm;"><strong>M.P</strong></p>
+        </div>
     `,
     izjava_firma: `
-        <h2 style="text-align:center;margin:10px 0;font-family:Arial;font-size:16px;font-weight:bold;">IZJAVA</h2>
-        <p style="text-align:justify;line-height:1.5;">{{info}}</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:10px;">Ovim putem potvrđujemo da je <strong>{{ime}} {{prezime}}</strong>, rođen <strong>{{datum_rodenja}}</strong> godine, broj pasoša <strong>{{pasos}}</strong>, sa stalnom adresom <strong>{{adresa}}</strong>, imenovan da radi u našoj kompaniji na poziciji <strong>{{zanimanje}}</strong>.</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:10px;">Vrijeme Trajanja ugovora na 6 mjeseci i planirana plata: <strong>{{plata}} eura</strong>. Imenovani posjeduje značajno radno iskustvo u Egiptu, i to:</p>
-        <p style="text-align:justify;line-height:1.5;">{{iskustvo}}</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:10px;">Ova izjava se izdaje u svrhu regulisanja konzularnih poslova i dobijanja radne dozvole i ne može se koristiti u druge svrhe.</p>
-        <p style="text-align:justify;line-height:1.5;margin-top:10px;">Ukoliko su vam potrebne dodatne informacije, slobodno nas kontaktirajte.</p>
-        <p style="margin-top:15px;">S poštovanjem</p>
-        <p style="margin-top:15px;"><strong>{{direktor}}</strong><br>Izvršni direktor / Executive Director<br>Telefon: {{telefon}}</p>
+        <h2 style="margin-top:8mm;">IZJAVA</h2>
+        <p style="white-space:pre-line;">{{info}}</p>
+        <p>Dodatno napominjemo da, uprkos kontinuiranim pokušajima zapošljavanja radne snage iz Crne Gore i regiona, nijesmo bili u mogućnosti da obezbijedimo dovoljan broj kvalifikovanih radnika za potrebe nesmetanog odvijanja poslovnih aktivnosti tokom turističke sezone. Iz navedenog razloga postoji opravdana i realna potreba za angažovanjem radnika iz inostranstva, naročito za deficitarna zanimanja u oblasti ugostiteljstva.</p>
+        <p>Ovim putem potvrđujemo da je <strong>{{ime}} {{prezime}}</strong>, rođen <strong>{{datum_rodenja}} godine</strong>, broj pasoša <strong>{{pasos}}</strong>, sa stalnom adresom <strong>{{adresa}}</strong>, imenovan da radi u našoj kompaniji na poziciji <span class="veliko">{{zanimanje}}</span>.</p>
+        <p>Vrijeme Trajanja ugovora na {{mjeseci}} i planirana plata: <strong>{{plata}} eura</strong></p>
+        {{@iskustvo}}
+        {{@posrednik}}
+        <p>Ova izjava se izdaje u svrhu <strong>regulisanja konzularnih poslova i dobijanja radne dozvole</strong> i ne može se koristiti u druge svrhe.<br>Ukoliko su vam potrebne dodatne informacije, slobodno nas kontaktirajte.</p>
+        <p><strong>S poštovanjem</strong></p>
+        <p>{{direktor}}<br>Izvršni direktor / Executive Director</p>
+        <p>Telefon: {{telefon_direktora}}</p>
     `,
     izjava_smjestaj: `
-        <h2 style="text-align:center;margin:10px 0;font-family:Arial;font-size:16px;font-weight:bold;">IZJAVA</h2>
-        <p style="text-align:justify;line-height:1.5;">Kojom <strong>{{naziv}}</strong>, PIB: {{pib}}, a kojeg zastupa Izvršni direktor <strong>{{direktor}}</strong>, iz {{mjesto}} JMBG: {{jmbg}}</p>
-        <h3 style="text-align:center;margin:15px 0;font-size:14px;">IZJAVLJUJEM DA</h3>
-        <p style="text-align:justify;line-height:1.6;"><strong>{{ime}} {{prezime}}</strong>, državljanin/ka <strong>{{drzavljanstvo}}</strong>, rođen/a dana <strong>{{datum_rodenja}}</strong> godine, sa broj pasoša: <strong>{{pasos}}</strong>, izdatom od strane <strong>{{mjesto_izdavanja}}</strong>, dana <strong>{{datum_izdavanja}}</strong> godine, koja važi do <strong>{{datum_vazenja}}</strong> godine,</p>
-        <p style="text-align:justify;line-height:1.6;margin-top:8px;">stanuje u mom stanu na adresi <strong>{{adresa_smjestaja}}</strong>, upisanom u "Listu nepokretnosti {{katastar}}",</p>
-        <p style="text-align:justify;line-height:1.6;margin-top:8px;">i ovim potvrđujem da je navedeno lice stambeno obezbijeđeno (bez novčane nadoknade).</p>
-        <p style="text-align:right;margin-top:30px;"><strong>DAVALAC IZJAVE</strong></p>
+        <div class="obrazac" style="font-size:11.5pt;line-height:1.8;">
+        <h2 style="margin-top:10mm;text-decoration:underline;">IZJAVA</h2>
+        <p>Kojom {{naziv}}, PIB: {{pib}}, a kojeg zastupa Izvršni direktor {{direktor}}, iz {{mjesto_gen}} JMBG: {{jmbg}}</p>
+        <h3 style="margin:10mm 0 6mm;font-size:13pt;text-decoration:underline;">IZJAVLJUJEM DA</h3>
+        <p><strong>{{ime}} {{prezime}}</strong>, državljanin/ka <strong class="veliko">{{drz_gen}}</strong>, rođen/a dana <strong>{{datum_rodenja}}</strong> godine, sa brojem pasoša: <strong>{{pasos}}</strong>, izdatom od strane <strong>{{mjesto_izdavanja}}</strong>, dana <strong>{{datum_izdavanja}}</strong> godine, koja važi do <strong>{{datum_vazenja}}</strong> godine,</p>
+        <p>stanuje u mom stanu na adresi <strong>{{adresa_smjestaja}}</strong>, upisanom u "Listu nepokretnosti <strong>{{katastar}}</strong>",</p>
+        <p>i ovim potvrđujem da je navedeno lice stambeno obezbijeđeno (bez novčane nadoknade).</p>
+        <div class="potpis" style="margin-top:28mm;"><strong>DAVALAC IZJAVE</strong><div style="border-bottom:1px solid #000;width:50mm;height:16mm;"></div></div>
+        </div>
     `,
     izjava_notar: `
-        <h2 style="text-align:center;margin:10px 0;font-family:Arial;font-size:16px;font-weight:bold;">NOTARSKA IZJAVA</h2>
-        <p style="text-align:justify;line-height:1.6;">Na osnovu člana 67 Zakona o privremenom boravku stranaca, <strong>{{naziv}}</strong>, PIB: {{pib}}, kojeg zastupa <strong>{{direktor}}</strong>, JMBG: {{jmbg}}, daje sljedeću izjavu:</p>
-        <p style="text-align:justify;line-height:1.6;margin-top:10px;">Potvrđujem da će <strong>{{ime}} {{prezime}}</strong>, državljanin/ka <strong>{{drzavljanstvo}}</strong>, rođen/a <strong>{{datum_rodenja}}</strong>, broj pasoša <strong>{{pasos}}</strong>, biti zaposlen/a u firmi <strong>{{naziv}}</strong> na poziciji <strong>{{zanimanje}}</strong>, u periodu od <strong>{{ugovor_od}}</strong> do <strong>{{ugovor_do}}</strong>.</p>
-        <p style="text-align:justify;line-height:1.6;margin-top:10px;">Firma snosi sve troškove boravka, smještaja i zdravstvenog osiguranja za navedeno lice.</p>
-        <p style="text-align:justify;line-height:1.6;margin-top:10px;">Ova izjava se izdaje u svrhu regulisanja privremenog boravka i radne dozvole.</p>
-        <p style="text-align:right;margin-top:30px;"><strong>DAVALAC IZJAVE</strong></p>
+        <div class="obrazac" style="font-size:13pt;line-height:1.45;">
+        <h2 style="margin-top:14mm;text-decoration:underline;font-size:18pt;">IZJAVA</h2>
+        <p style="margin-top:22mm;">Ja <strong><u>{{direktor}}</u></strong> jmbg:<strong><u>{{jmbg}}</u></strong> kao osoba ovlašćena za zastupanje pravne osobe preuzimam punu odgovornost da ću, ukoliko bude potrebno, snositi sve troškove boravka stranca:</p>
+        <p style="margin-top:6mm;"><strong><u>{{ime}} {{prezime}}</u></strong>, koji se poziva u Crnoj Gori, uključujući i troškove smještaja i izdržavanja te troškove napuštanja Crne Gore.</p>
+        <p style="margin-top:6mm;">Takođe prilažem i potpisanu i kod notara ovjerenu izjavu da će se za stranca koji se poziva ispuniti sve obaveze koje nastanu prema Ministarstvu unutrašnjih poslova Crne Gore eventualnim smještajem imenovanog, u Prihvatilište za strance do prinudnog udaljenja iz Crne Gore, kao i da su upoznati sa kaznenim odredbama koje su propisane zakonom o strancima (Sl. list CG broj 12/2018 i 3/2019).</p>
+        <div style="display:flex;justify-content:space-between;margin-top:45mm;"><strong>U {{mjesto_lok}}, {{datum_bez_tacke}}</strong><div style="text-align:right;"><u>Davalac Izjave</u><br>{{direktor}}</div></div>
+        </div>
+    `,
+    sablon_d: `
+        <div class="sablon">
+        <h2 style="margin-top:8mm;">ŠABLON ZA VIZU „D“</h2>
+        <h3>{{ime}} {{prezime}}</h3>
+        <p>1. KAKO JE KONTAKT SA STRANCEM OSTVAREN?</p><p class="odg">{{kontakt_put}}</p>
+        <p>2. DA LI JE STRANAC RANIJE BORAVIO VAN SVOJE ZEMLJE I DOKAZ?</p><p class="odg">{{boravio}}</p>
+        <p>3. DA LI JE STRANAC RANIJE RADIO VAN SVOJE ZEMLJE I DOKAZ?</p><p class="odg">{{radio}}</p>
+        <p>4. KOLIKA ĆE BITI BUDUĆA ZARADA STRANCU?</p><p class="odg">{{plata}} EURA</p>
+        <p>5. KOLIKO POZIVAR VEĆ IMA ZAPOSLENIH STRANACA, I KOJE JE DRŽAVLJANSTVO ZAPOSLENIH STRANACA?</p><p class="odg">{{stranci}}</p>
+        <p>6. DA LI ĆE STRANAC POZVATI ČLANA PORODICE U SVRHU SPAJANJA ISTE?</p><p class="odg">{{porodica}}</p>
+        <p>7. SMJEŠTAJ STRANCA – ADRESA?</p><p class="odg">{{adresa_smjestaja}} UPISANOM U "LISTU NEPOKRETNOSTI {{katastar}}"</p>
+        <p>8. ODGOVORNA OSOBA FIRMA</p><p class="odg">{{naziv}}, PIB: {{pib}}, A KOJEG ZASTUPA IZVRŠNI DIREKTOR {{direktor}}, IZ {{mjesto_gen}} JMBG: {{jmbg}}</p>
+        </div>
     `
 };
+
+const DOC_CSS = `
+    @page { size: A4 portrait; margin: 12mm 18mm; }
+    body { font-family: Cambria, 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.35; color: #000; padding: 8px; }
+    p { margin: 0 0 3.5mm; }
+    h2 { text-align: center; font-size: 13pt; margin: 0 0 5mm; }
+    h3 { text-align: center; font-size: 11pt; margin: 3mm 0; }
+    h4 { text-align: center; font-size: 11pt; margin: 2mm 0 1mm; }
+    ul { margin: 0 0 3.5mm 10mm; }
+    .veliko { text-transform: uppercase; }
+    .potpis { margin-left: auto; width: max-content; text-align: right; }
+    .obrazac { font-family: Calibri, Carlito, Arial, sans-serif; font-size: 10pt; line-height: 1.25; }
+    .obrazac p { margin-bottom: 2.6mm; }
+    .ponuda { font-size: 11pt; line-height: 1.25; }
+    .ponuda p { margin-bottom: 2mm; }
+    .sablon { text-align: center; }
+    .sablon .odg { font-weight: bold; text-transform: uppercase; margin-bottom: 5mm; }
+`;
+// Dokumenti koji se štampaju bez memoranduma firme
+const BEZ_MEMORANDUMA = ['ponuda', 'izjava_notar', 'sablon_d'];
+
+function drzavaOblici(d) {
+    if (!d || /egy|egip/i.test(d)) return { en: 'Egypt', gen: 'Egipta', lok: 'Egiptu' };
+    return { en: d, gen: d, lok: d };
+}
+const GRADOVI = { 'bar': ['Bara', 'Baru'], 'budva': ['Budve', 'Budvi'], 'podgorica': ['Podgorice', 'Podgorici'], 'ulcinj': ['Ulcinja', 'Ulcinju'], 'kotor': ['Kotora', 'Kotoru'], 'tivat': ['Tivta', 'Tivtu'], 'herceg novi': ['Herceg Novog', 'Herceg Novom'] };
+function gradOblik(g, i) { const x = GRADOVI[String(g || '').trim().toLowerCase()]; return x ? x[i] : (g || ''); }
 
 // ==================== CSV ====================
 function csvEscape(v) { v = String(v ?? ''); return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -422,7 +470,7 @@ async function citajTekst(file) {
 function bezKvaka(s) { return String(s).toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
 
 function izveziSablonFirmeCSV() {
-    const headers = ['Naziv','PIB','PDV','Adresa sjedista','Adresa smjestaja','Telefon','Email','Direktor','JMBG','Mjesto','Kontakt','Katastar','Opis firme'];
+    const headers = ['Naziv','PIB','PDV','Adresa sjedista','Adresa smjestaja','Telefon','Email','Direktor','JMBG','Mjesto','Kontakt','Katastar','Opis firme','Banka','Zaposleni stranci'];
     downloadCSV([headers, headers.map(() => '')], 'sablon_firma.csv');
     toast('📤 Prazan šablon firme preuzet');
 }
@@ -446,6 +494,8 @@ function uveziFirmuCSV(event) {
         document.getElementById('objKontakt').value = r[10] || '';
         document.getElementById('objKatastar').value = r[11] || '';
         document.getElementById('objInfo').value = r[12] || '';
+        document.getElementById('objBanka').value = r[13] || '';
+        document.getElementById('objStranci').value = r[14] || '';
         toast('✅ Firma uvezena');
     });
 }
@@ -456,7 +506,7 @@ async function uveziRadnikeCSV(event) {
     parsirajUvoz();
 }
 function izveziPrazanObrazacRadnika() {
-    const headers = ['Ime','Prezime','Datum rodjenja','Mjesto rodjenja','Drzavljanstvo','Broj pasosa','Mjesto izdavanja','Datum izdavanja','Datum vazenja','Adresa','Telefon','Zanimanje','Pol','Bracno stanje','Tip vize','Trajanje boravka','Nacin putovanja','Plata','Ugovor od','Ugovor do','Radno mjesto','Kontakt osoba','Roditelji','Iskustvo'];
+    const headers = ['Ime','Prezime','Datum rodjenja','Mjesto rodjenja','Drzavljanstvo','Broj pasosa','Mjesto izdavanja','Datum izdavanja','Datum vazenja','Adresa','Telefon','Zanimanje','Pol','Bracno stanje','Tip vize','Trajanje boravka','Nacin putovanja','Plata','Ugovor od','Ugovor do','Radno mjesto','Kontakt osoba','Roditelji','Iskustvo','Zanimanje engleski','Posrednik ime','Posrednik dozvola','Posrednik izdata','Posrednik firma','Posrednik rodbina','Boravio van zemlje','Radio van zemlje','Porodica'];
     downloadCSV([headers, headers.map(() => '')], 'obrazac_radnik.csv');
     toast('📤 Prazan obrazac radnika preuzet');
 }
@@ -710,7 +760,7 @@ function otvoriFolder(id) { aktivniFolder = id; renderMain(); }
 function showNoviObjekt() {
     editingObjektId = null;
     document.getElementById('objektTitle').textContent = 'Novi objekat';
-    ['Naziv','PIB','PDV','Adresa','Smjestaj','Telefon','Email','Direktor','JMBG','Mjesto','Kontakt','Katastar','Info'].forEach(k => { document.getElementById('obj' + k).value = ''; });
+    ['Naziv','PIB','PDV','Adresa','Smjestaj','Telefon','Email','Direktor','JMBG','Mjesto','Kontakt','Katastar','Info','Banka','Stranci'].forEach(k => { document.getElementById('obj' + k).value = ''; });
     document.getElementById('objLogoPreview').innerHTML = '';
     showModal('objektModal');
 }
@@ -731,6 +781,8 @@ function urediObjekt(id) {
     document.getElementById('objKontakt').value = o.kontakt || '';
     document.getElementById('objKatastar').value = o.katastar || '';
     document.getElementById('objInfo').value = o.info || '';
+    document.getElementById('objBanka').value = o.banka || '';
+    document.getElementById('objStranci').value = o.stranci || '';
     document.getElementById('objLogoPreview').innerHTML = '';
     if (o.logo) document.getElementById('objLogoPreview').innerHTML = `<img src="${o.logo}" style="max-height:80px;">`;
     showModal('objektModal');
@@ -739,7 +791,7 @@ async function sacuvajObjekt() {
     const naziv = document.getElementById('objNaziv').value.trim();
     if (!naziv) { toast('Unesite naziv firme', true); return; }
     const logo = document.getElementById('objLogoPreview').querySelector('img')?.src || null;
-    const podaci = { naziv, pib: document.getElementById('objPIB').value, pdv: document.getElementById('objPDV').value, adresa: document.getElementById('objAdresa').value, adresa_smjestaja: document.getElementById('objSmjestaj').value, telefon: document.getElementById('objTelefon').value, email: document.getElementById('objEmail').value, direktor: document.getElementById('objDirektor').value, jmbg: document.getElementById('objJMBG').value, mjesto: document.getElementById('objMjesto').value, kontakt: document.getElementById('objKontakt').value, katastar: document.getElementById('objKatastar').value, info: document.getElementById('objInfo').value };
+    const podaci = { naziv, pib: document.getElementById('objPIB').value, pdv: document.getElementById('objPDV').value, adresa: document.getElementById('objAdresa').value, adresa_smjestaja: document.getElementById('objSmjestaj').value, telefon: document.getElementById('objTelefon').value, email: document.getElementById('objEmail').value, direktor: document.getElementById('objDirektor').value, jmbg: document.getElementById('objJMBG').value, mjesto: document.getElementById('objMjesto').value, kontakt: document.getElementById('objKontakt').value, katastar: document.getElementById('objKatastar').value, info: document.getElementById('objInfo').value, banka: document.getElementById('objBanka').value, stranci: document.getElementById('objStranci').value };
     if (editingObjektId) { const o = data.objekti.find(x => x.id === editingObjektId); Object.assign(o, podaci); if (logo) o.logo = logo; }
     else data.objekti.push({ id: 'o_' + Date.now(), ...podaci, logo, radnici: [] });
     const ok = await saveToCloud(); closeModal('objektModal'); renderMain(); if (ok) toast('✅ Objekat sačuvan');
@@ -810,7 +862,8 @@ function parsirajUvoz() {
             zanimanje: je('zanimanje'), radno_mjesto: je('radno mjesto'),
             kontakt_osoba: ima('kontakt osoba'), roditelji: find(h => h.includes('ime oca') || h === 'roditelji'),
             pol: je('pol'), bracno: ima('bracno'), plata: ima('plata'), ugovor_od: je('ugovor od'), ugovor_do: je('ugovor do'),
-            tip_vize: ima('tip vize'), trajanje_boravka: ima('trajanje boravka'), nacin_putovanja: ima('nacin putovanja'), iskustvo: je('iskustvo')
+            tip_vize: ima('tip vize'), trajanje_boravka: ima('trajanje boravka'), nacin_putovanja: ima('nacin putovanja'), iskustvo: je('iskustvo'),
+            zanimanje_en: je('zanimanje engleski'), posrednik_ime: je('posrednik ime'), posrednik_dozvola: je('posrednik dozvola'), posrednik_izdata: je('posrednik izdata'), posrednik_firma: je('posrednik firma'), posrednik_rodbina: je('posrednik rodbina'), boravio: je('boravio van zemlje'), radio: je('radio van zemlje'), porodica: je('porodica')
         };
         for (const red of redovi.slice(1)) {
             const r = {};
@@ -877,6 +930,7 @@ function finalizujRadnika(r) {
     r.bracno = /^(married|ozenjen|udata|udat)/.test(b) ? 'Married' : /^(divorced|razveden)/.test(b) ? 'Divorced' : /^(widow|udov)/.test(b) ? 'Widow' : 'Single';
     r.tip_vize = /prod|extension/.test(bezKvaka(r.tip_vize || '')) ? 'Produžetak' : 'Nova viza';
     if (!r.plata) r.plata = '850';
+    r.posrednik_rodbina = /^da$/i.test(r.posrednik_rodbina || '') ? 'Da' : 'Ne';
     if (!r.tip_vize) r.tip_vize = 'Nova viza';
     if (!r.trajanje_boravka) r.trajanje_boravka = '180';
     if (!r.nacin_putovanja) r.nacin_putovanja = 'Avionom';
@@ -904,10 +958,11 @@ async function potvrdiUvoz() {
 // ==================== RADNIK CRUD ====================
 function dodajRadnikaRucno() {
     editingRadnikIndex = null;
-    ['Ime','Prezime','DatumRodjenja','MjestoRodjenja','Pasos','MjestoIzdavanja','DatumIzdavanja','DatumVazenja','Adresa','Telefon','Zanimanje','Kontakt','RadnoMjesto','UgovorOd','UgovorDo','Plata','Roditelji','Iskustvo','TrajanjeBoravka','NacinPutovanja'].forEach(k => { const el = document.getElementById('rad' + k); if (el) el.value = ''; });
+    ['Ime','Prezime','DatumRodjenja','MjestoRodjenja','Pasos','MjestoIzdavanja','DatumIzdavanja','DatumVazenja','Adresa','Telefon','Zanimanje','Kontakt','RadnoMjesto','UgovorOd','UgovorDo','Plata','Roditelji','Iskustvo','TrajanjeBoravka','NacinPutovanja','ZanimanjeEn','PosrednikIme','PosrednikDozvola','PosrednikIzdata','PosrednikFirma','Boravio','Radio','Porodica'].forEach(k => { const el = document.getElementById('rad' + k); if (el) el.value = ''; });
     document.getElementById('radDrzavljanstvo').value = 'Egyptian';
     document.getElementById('radPol').value = 'M';
     document.getElementById('radBracno').value = 'Single';
+    document.getElementById('radPosrednikRodbina').value = 'Ne';
     document.getElementById('radTipVize').value = 'Nova viza';
     document.getElementById('radSlikaPreview').innerHTML = '';
     showModal('radnikModal');
@@ -940,6 +995,15 @@ function urediRadnika(idx) {
     document.getElementById('radTrajanjeBoravka').value = r.trajanje_boravka || '180';
     document.getElementById('radNacinPutovanja').value = r.nacin_putovanja || 'Avionom';
     document.getElementById('radIskustvo').value = r.iskustvo || '';
+    document.getElementById('radZanimanjeEn').value = r.zanimanje_en || '';
+    document.getElementById('radPosrednikIme').value = r.posrednik_ime || '';
+    document.getElementById('radPosrednikDozvola').value = r.posrednik_dozvola || '';
+    document.getElementById('radPosrednikIzdata').value = r.posrednik_izdata || '';
+    document.getElementById('radPosrednikFirma').value = r.posrednik_firma || '';
+    document.getElementById('radBoravio').value = r.boravio || '';
+    document.getElementById('radRadio').value = r.radio || '';
+    document.getElementById('radPorodica').value = r.porodica || '';
+    document.getElementById('radPosrednikRodbina').value = r.posrednik_rodbina || 'Ne';
     document.getElementById('radSlikaPreview').innerHTML = '';
     showModal('radnikModal');
     urlSlike(r).then(u => { if (u && editingRadnikIndex === idx) document.getElementById('radSlikaPreview').innerHTML = `<img src="${esc(u)}" style="max-height:100px;">`; });
@@ -967,6 +1031,15 @@ async function sacuvajRadnika() {
         bracno: document.getElementById('radBracno').value, tip_vize: document.getElementById('radTipVize').value,
         trajanje_boravka: document.getElementById('radTrajanjeBoravka').value.trim() || '180',
         nacin_putovanja: document.getElementById('radNacinPutovanja').value.trim() || 'Avionom',
+        zanimanje_en: document.getElementById('radZanimanjeEn').value.trim(),
+        posrednik_ime: document.getElementById('radPosrednikIme').value.trim(),
+        posrednik_dozvola: document.getElementById('radPosrednikDozvola').value.trim(),
+        posrednik_izdata: document.getElementById('radPosrednikIzdata').value.trim(),
+        posrednik_firma: document.getElementById('radPosrednikFirma').value.trim(),
+        boravio: document.getElementById('radBoravio').value.trim(),
+        radio: document.getElementById('radRadio').value.trim(),
+        porodica: document.getElementById('radPorodica').value.trim(),
+        posrednik_rodbina: document.getElementById('radPosrednikRodbina').value,
         iskustvo: document.getElementById('radIskustvo').value.trim()
     };
     const fi = document.getElementById('radSlikaPasoša');
@@ -1031,10 +1104,7 @@ async function generisiOdabrane(idx) {
             return `<div class="dokument" style="${i > 0 ? 'page-break-before:always;' : ''}">${body}</div>`;
         }).join('');
         const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${esc(r.ime)} ${esc(r.prezime)}</title>
-        <style>
-            @page { size: A4 portrait; margin: 12mm; }
-            body { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.4; color: #000; padding: 8px; }
-            p { margin-bottom: 6px; }
+        <style>${DOC_CSS}
             @media print { .no-print { display:none !important; } .dokument { page-break-after: always; break-after: page; } .dokument:last-child { page-break-after: auto; } }
         </style></head><body>
         <div class="no-print" style="background:#fff3cd;padding:8px 12px;border-radius:6px;margin-bottom:15px;font-family:Segoe UI,sans-serif;font-size:12px;">
@@ -1105,43 +1175,47 @@ function openPreviewNewTab() {
 // ==================== GENERISANJE HTML DOKUMENTA ====================
 function formatDatum(d) { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}.${m[1]}.` : (d || ''); }
 function generisiHTMLDokumenta(o, r, tip, datum, mjesto) {
-    const bg = DOC_BACKGROUNDS[tip] || '';
+    const drz = drzavaOblici(r.drzavljanstvo);
+    const dani = r.trajanje_boravka || '180';
+    const datumTekst = formatDatum(datum).replace(/\.$/, '');
+    const godina = (String(r.ugovor_od || datum).match(/\d{4}/) || [''])[0];
+    const posrednik = r.posrednik_ime
+        ? `${r.posrednik_ime}${r.posrednik_dozvola ? `, koji radi u Crnoj Gori i posjeduje radnu dozvolu broj ${r.posrednik_dozvola}, izdatu u ${r.posrednik_izdata || ''}, kompanija ${r.posrednik_firma || ''}` : ''}` : '';
     const values = {
-        ime: r.ime || '', prezime: r.prezime || '',
-        datum_rodenja: r.datum_rodenja || '', mjesto_rodenja: r.mjesto_rodenja || '',
-        drzavljanstvo: r.drzavljanstvo || '', pasos: r.pasos || '',
-        mjesto_izdavanja: r.mjesto_izdavanja || '', datum_izdavanja: r.datum_izdavanja || '',
-        datum_vazenja: r.datum_vazenja || '', adresa: r.adresa || '',
-        zanimanje: r.zanimanje || '', radno_mjesto: r.radno_mjesto || '',
-        ugovor_od: r.ugovor_od || '', ugovor_do: r.ugovor_do || '',
-        plata: r.plata || '850', iskustvo: r.iskustvo || '',
-        trajanje: (r.trajanje_boravka || '180') + (tip === 'pozivno' ? ' dana' : ' days'),
-        naziv: o.naziv || '', adresa_firme: o.adresa || '',
-        adresa_smjestaja: o.adresa_smjestaja || o.adresa || '',
-        pib: o.pib || '', pdv: o.pdv || '', direktor: o.direktor || '',
-        jmbg: o.jmbg || '', kontakt: o.kontakt || o.telefon || '',
-        telefon: o.telefon || '', mjesto: mjesto, datum: formatDatum(datum),
-        katastar: o.katastar || '', info: o.info || ''
+        ime: r.ime, prezime: r.prezime, datum_rodenja: r.datum_rodenja, pasos: r.pasos, adresa: r.adresa,
+        mjesto_izdavanja: r.mjesto_izdavanja, datum_izdavanja: r.datum_izdavanja, datum_vazenja: r.datum_vazenja,
+        zanimanje: r.zanimanje, zanimanje_en: r.zanimanje_en || r.zanimanje, radno_mjesto: r.radno_mjesto,
+        ugovor_od: r.ugovor_od, ugovor_do: r.ugovor_do, plata: r.plata || '850',
+        trajanje_dani: dani, mjeseci: Math.round((parseInt(dani) || 180) / 30) + ' mjeseci',
+        drz_en: drz.en, drz_gen: drz.gen, drz_lok: drz.lok,
+        naziv: o.naziv, adresa_firme: o.adresa, adresa_smjestaja: o.adresa_smjestaja || o.adresa,
+        pib: o.pib, pdv: o.pdv, direktor: o.direktor, jmbg: o.jmbg, kontakt: o.kontakt || o.telefon,
+        telefon_direktora: o.kontakt || o.telefon, katastar: o.katastar, info: o.info,
+        stranci: o.stranci,
+        mjesto, mjesto_gen: gradOblik(o.mjesto || mjesto, 0), mjesto_lok: gradOblik(mjesto, 1),
+        datum: datumTekst, datum_bez_tacke: datumTekst,
+        kontakt_put: posrednik ? `PUTEM ${r.posrednik_rodbina === 'Da' ? 'RODJAKA ' : ''}${posrednik}` : '',
+        boravio: r.boravio || 'NE', radio: r.radio || 'NE',
+        porodica: r.porodica || `NE (imenovani će biti u Crnoj Gori za ljetnju sezonu ${godina})`
     };
-    let filled = bg.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (m, k) => values[k] !== undefined ? esc(values[k]) : '');
-    const memorandum = `
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:12px;">
+    const poslovi = String(r.iskustvo || '').split(/\n|\|/).map(x => x.trim()).filter(Boolean);
+    const blokovi = {
+        iskustvo: poslovi.length ? `<p>Imenovani posjeduje značajno radno iskustvo u ${esc(drz.lok)}, i to:</p><ul>${poslovi.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '',
+        posrednik: posrednik ? `<p>Do gospodina <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>, došli smo putem gospodina ${esc(posrednik)}.${r.posrednik_rodbina === 'Da' ? ` Gospodin <strong>${esc(r.posrednik_ime)}</strong> je u srodstvu sa gospodinom <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>.` : ''}</p>` : ''
+    };
+    const filled = (DOC_BACKGROUNDS[tip] || '')
+        .replace(/\{\{@(\w+)\}\}/g, (m, k) => blokovi[k] || '')
+        .replace(/\{\{(\w+)\}\}/g, (m, k) => esc(values[k]));
+    const memorandum = BEZ_MEMORANDUMA.includes(tip) ? '' : `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;font-size:11pt;line-height:1.2;">
             <div>
-                <div style="font-size:13px;font-weight:bold;font-family:Arial;">${esc(o.naziv || 'CENTRO D.O.O')}</div>
-                <div style="font-size:9.5px;margin-top:2px;font-family:Arial;">
-                    ${esc(o.adresa)}<br>
-                    Tel: ${esc(o.telefon)} | PIB: ${esc(o.pib)} | PDV: ${esc(o.pdv)}
-                </div>
+                ${esc(o.naziv)}<br>adresa: ${esc(o.adresa)}<br>pib ${esc(o.pib)}, pdv ${esc(o.pdv)}<br>kontakt telefon ${esc(o.telefon)}<br>mail: ${esc(o.email)}${o.banka ? '<br>' + esc(o.banka) : ''}
             </div>
-            ${o.logo ? `<img src="${o.logo}" style="max-height:45px;">` : ''}
+            ${o.logo ? `<img src="${o.logo}" style="max-height:26mm;max-width:50mm;">` : ''}
         </div>
     `;
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${tip}</title>
-    <style>
-        @page { size: A4 portrait; margin: 12mm; }
-        body { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.4; color: #000; padding: 8px; }
-        p { margin-bottom: 6px; }
-    </style></head><body>
+    <style>${DOC_CSS}</style></head><body>
     ${memorandum}
     <div class="dokument">${filled}</div>
     </body></html>`;
