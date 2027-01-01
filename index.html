@@ -116,9 +116,9 @@
         <div class="form-group"><label>Opis firme (koristi se u Izjavi firme):</label><textarea id="objInfo" style="min-height:100px;"></textarea></div>
         <div class="form-group"><label>Logo firme:</label><input type="file" id="objLogo" accept="image/*" onchange="ucitajLogo(event)"><div id="objLogoPreview" style="margin-top:8px;"></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <a href="/obrazac_firma.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: naš</a><a href="/company_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: English</a><a href="/company_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: العربية</a>
+            <a href="/obrazac.html?tip=firma" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Obrazac za telefon (firme)</a><a href="/obrazac_firma.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: naš</a><a href="/company_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: English</a><a href="/company_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: العربية</a>
             <label class="btn btn-info btn-sm" style="cursor:pointer;">📥 Uvezi Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="uveziFirmuFajl(event)" style="display:none;"></label>
-            <textarea id="objPaste" placeholder="Ili nalijepite iz Excela red sa nazivima kolona i red sa podacima" aria-label="Nalijepi podatke firme" style="width:100%;min-height:56px;padding:8px;" oninput="if (this.value.includes('\t') && this.value.trim().includes('\n')) popuniFirmu(this.value)"></textarea>
+            <textarea id="objPaste" placeholder="Ili nalijepite iz Excela red sa nazivima kolona i red sa podacima" aria-label="Nalijepi podatke firme" style="width:100%;min-height:56px;padding:8px;" oninput="if (this.value.includes('DOKUMENTI:') || (this.value.includes('\t') && this.value.trim().includes('\n'))) popuniFirmu(this.value)"></textarea>
         </div>
         <button onclick="sacuvajObjekt()" class="btn btn-success" style="width:100%;padding:12px;">💾 Sačuvaj</button>
     </div>
@@ -132,7 +132,7 @@
         <div class="form-group"><textarea id="uvozTekst" aria-label="Redovi iz Excela" style="min-height:160px;"></textarea></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <button onclick="parsirajUvoz()" class="btn btn-primary">🔍 Prepoznaj radnike</button>
-            <a href="/obrazac_radnik.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: naš</a><a href="/worker_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: English</a><a href="/worker_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: العربية</a>
+            <a href="/obrazac.html?tip=radnik" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Obrazac za telefon (radnika)</a><a href="/obrazac_radnik.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: naš</a><a href="/worker_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: English</a><a href="/worker_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: العربية</a>
             <label class="btn btn-info btn-sm" style="cursor:pointer;">📥 Uvezi Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="uveziRadnikeFajl(event)" style="display:none;"></label>
         </div>
         <div id="uvozPreview" style="margin-top:15px;"></div>
@@ -517,7 +517,16 @@ async function fajlUTekst(file) {
 }
 // Kolone firme se prepoznaju po nazivu, pa redoslijed nije bitan
 const KOLONE_FIRME = { 'naziv': 'Naziv', 'pib': 'PIB', 'pdv': 'PDV', 'adresa sjedista': 'Adresa', 'adresa smjestaja': 'Smjestaj', 'telefon': 'Telefon', 'email': 'Email', 'direktor': 'Direktor', 'jmbg': 'JMBG', 'mjesto': 'Mjesto', 'kontakt': 'Kontakt', 'kontakt telefon': 'Kontakt', 'katastar': 'Katastar', 'opis firme': 'Info', 'banka': 'Banka', 'zaposleni stranci': 'Stranci' };
+// Poruke sa telefonskog obrasca (DOKUMENTI:{...}) pretvaraju se u redove kao iz Excela
+function izObrasca(tekst) {
+    const zapisi = [];
+    for (const m of String(tekst).matchAll(/DOKUMENTI:(\{.*\})/g)) { try { zapisi.push(JSON.parse(m[1])); } catch(e) {} }
+    if (!zapisi.length) return tekst;
+    const kol = [...new Set(zapisi.flatMap(Object.keys))];
+    return [kol, ...zapisi.map(z => kol.map(k => z[k] ?? ''))].map(r => r.map(csvEscape).join('\t')).join('\n');
+}
 function popuniFirmu(tekst) {
+    tekst = izObrasca(tekst);
     const rows = parseCSV(tekst);
     const zag = (rows[0] || []).map(nazivKolone);
     if (rows.length < 2 || !zag.includes('naziv')) { toast('Potreban je red sa nazivima kolona i red sa podacima', true); return; }
@@ -869,7 +878,7 @@ function ocistiTelefon(v) {
     return s;
 }
 function parsirajUvoz() {
-    const tekst = document.getElementById('uvozTekst').value.trim();
+    const tekst = izObrasca(document.getElementById('uvozTekst').value).trim();
     if (!tekst) { toast('Zalijepi tekst!', true); return; }
     const linije = tekst.split(/\r?\n/);
     const radnici = [];
