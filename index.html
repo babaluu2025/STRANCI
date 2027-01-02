@@ -775,7 +775,7 @@ window.login = async function() {
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginLozinka').value;
     const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) { toast('Prijava nije uspjela. Provjerite email, lozinku i internet vezu.', true); return; }
+    if (error) { toast('Prijava nije uspjela. Razlog: ' + error.message, true); alert('Prijava nije uspjela.\nRazlog: ' + error.message); return; }
     document.getElementById('loginLozinka').value = '';
     await udji();
 };
@@ -1154,4 +1154,4 @@ async function sacuvajRadnika() {
         datum_rodenja: document.getElementById('radDatumRodjenja').value.trim(), mjesto_rodenja: document.getElementById('radMjestoRodjenja').value.trim(),
         drzavljanstvo: document.getElementById('radDrzavljanstvo').value.trim(),
         pasos: document.getElementById('radPasos').value.trim(), mjesto_izdavanja: document.getElementById('radMjestoIzdavanja').value.trim(),
-        datum_izdavanja: document.getElementById('radDatumIzdavanja').value.trim(), datum_vazenja: document.getElementById('radDatumVazenja').value
+        datum_izdavanja: document.getElementById('radDatumIzdavanja').value.trim(), datum_vazenja: document
