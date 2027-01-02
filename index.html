@@ -115,9 +115,11 @@
         <div class="form-group"><label>Banka / žiro računi (u zaglavlju dokumenata):</label><input type="text" id="objBanka"></div>
         <div class="form-group"><label>Zaposleni stranci (Šablon za vizu D, pitanje 5):</label><textarea id="objStranci" style="min-height:60px;"></textarea></div>
         <div class="form-group"><label>Opis firme (koristi se u Izjavi firme):</label><textarea id="objInfo" style="min-height:100px;"></textarea></div>
+        <div class="form-group"><label>Potpis direktora (slika na bijelom papiru):</label><input type="file" accept="image/*" onchange="ucitajPotpis(event,'potpis')"><div id="objpotpisPreview"></div></div>
+        <div class="form-group"><label>Pečat firme (slika na bijelom papiru):</label><input type="file" accept="image/*" onchange="ucitajPotpis(event,'pecat')"><div id="objpecatPreview"></div><button type="button" class="btn btn-secondary btn-sm" onclick="slikeFirme={};prikaziPotpis()">Ukloni potpis i pečat</button></div>
         <div class="form-group"><label>Logo firme:</label><input type="file" id="objLogo" accept="image/*" onchange="ucitajLogo(event)"><div id="objLogoPreview" style="margin-top:8px;"></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <a href="/obrazac.html?tip=firma" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Obrazac za telefon (firme)</a><a href="/obrazac_firma.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: naš</a><a href="/company_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: English</a><a href="/company_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: العربية</a>
+            <a href="/obrazac.html?tip=firma" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Obrazac za telefon (firme)</a><a href="/obrazac.html?set=bv&tip=firma" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Firma bez vize</a><a href="/obrazac_firma.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: naš</a><a href="/company_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: English</a><a href="/company_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac firme: العربية</a>
             <label class="btn btn-info btn-sm" style="cursor:pointer;">📥 Uvezi Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="uveziFirmuFajl(event)" style="display:none;"></label>
             <textarea id="objPaste" placeholder="Ili nalijepite iz Excela red sa nazivima kolona i red sa podacima" aria-label="Nalijepi podatke firme" style="width:100%;min-height:56px;padding:8px;" oninput="if (this.value.includes('DOKUMENTI:') || (this.value.includes('\t') && this.value.trim().includes('\n'))) popuniFirmu(this.value)"></textarea>
         </div>
@@ -133,7 +135,7 @@
         <div class="form-group"><textarea id="uvozTekst" aria-label="Redovi iz Excela" style="min-height:160px;"></textarea></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <button onclick="parsirajUvoz()" class="btn btn-primary">🔍 Prepoznaj radnike</button>
-            <a href="/obrazac.html?tip=radnik" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Obrazac za telefon (radnika)</a><a href="/obrazac_radnik.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: naš</a><a href="/worker_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: English</a><a href="/worker_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: العربية</a>
+            <a href="/obrazac.html?tip=radnik" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Obrazac za telefon (radnika)</a><a href="/obrazac.html?set=bv" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">📱 Radnik bez vize</a><a href="/obrazac_radnik.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: naš</a><a href="/worker_form_en.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: English</a><a href="/worker_form_ar.xlsx" download class="btn btn-info btn-sm" style="text-decoration:none;">📤 Obrazac radnika: العربية</a>
             <label class="btn btn-info btn-sm" style="cursor:pointer;">📥 Uvezi Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="uveziRadnikeFajl(event)" style="display:none;"></label>
         </div>
         <div id="uvozPreview" style="margin-top:15px;"></div>
@@ -254,7 +256,7 @@
     <div class="modal-content wide">
         <div class="modal-header"><h2>📝 Uredi dokumente</h2><button onclick="closeModal('sablonModal')" aria-label="Zatvori" style="font-size:28px;background:none;border:none;cursor:pointer;">&times;</button></div>
         <div class="editor-toolbar">
-            <select id="sabFolder" aria-label="Folder" onchange="listaSablona()"><option value="ambasada">Ambasada</option><option value="inspektor">Inspektor za strance</option></select>
+            <select id="sabFolder" aria-label="Folder" onchange="listaSablona()"><option value="ambasada">Ambasada</option><option value="inspektor">Inspektor za strance</option><option value="bez_viza">Stranci bez vize</option></select>
             <select id="sabDok" aria-label="Dokument" onchange="ucitajSablon()"></select>
             <button onclick="noviSablon()" class="btn btn-success btn-sm">+ Novi dokument</button>
             <button onclick="obrisiSablon()" class="btn btn-danger btn-sm">🗑 Obriši</button>
@@ -296,6 +298,7 @@ var previewBlobUrl = null, previewFileName = 'dokument.pdf', previewIsPDF = fals
 const FOLDERI = [
     { id: 'ambasada', naziv: '🏛️ Ambasada', boja: '#17a2b8' },
     { id: 'inspektor', naziv: '👮 Inspektor za strance', boja: '#ffc107' },
+    { id: 'bez_viza', naziv: '🛂 Stranci bez vize', boja: '#28a745' },
     { id: 'viza', naziv: '🛂 Viza', boja: '#6f42c1' }
 ];
 
@@ -308,6 +311,7 @@ const TIPOVI_DOK = {
         { id: 'pozivno', naziv: '4. Pozivno pismo pravnog lica' },
         { id: 'ponuda', naziv: '5. Ponuda o radu (2 A4)' }
     ],
+    bez_viza: [{ id: 'bv_smjestaj', naziv: '1. Izjava o smještaju' }, { id: 'bv_inspektor', naziv: '2. Izjava za inspektora za strance' }],
     inspektor: [
         { id: 'izjava_firma', naziv: '1. Izjava firme' },
         { id: 'izjava_smjestaj', naziv: '2. Izjava o smještaju' },
@@ -318,6 +322,37 @@ const TIPOVI_DOK = {
 };
 
 const DOC_BACKGROUNDS = {
+    bv_smjestaj: `
+        <div class="obrazac" style="font-size:11.5pt;line-height:1.6;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10mm;"><div><div style="font-size:14pt;">{{naziv}}</div>{{adresa_firme}}<br>Tel: {{telefon_firme}}<br>PIB: {{pib}}<br>PDV: {{pdv}}</div>{{@logo}}</div>
+        <h2 style="margin-top:8mm;text-decoration:underline;">IZJAVA</h2>
+        <p>Kojom {{naziv}}, PIB: {{pib}}, a kojeg zastupa Izvršni direktor {{direktor}}, iz {{mjesto_gen}}, JMBG: {{jmbg}},</p>
+        <h3 style="margin:10mm 0 6mm;font-size:13pt;text-decoration:underline;">IZJAVLJUJEM DA</h3>
+        <p><strong>{{ime}} {{prezime}}</strong>, državljanin/ka <span class="veliko">{{drzavljanstvo}}</span>, rođen/a dana {{datum_rodenja}} godine, sa brojem pasoša {{pasos}}, izdatom od strane {{mjesto_izdavanja}}, dana {{datum_izdavanja}}, sa rokom važenja do {{datum_vazenja}} godine</p>
+        <p>stanuje u mom stanu na adresi {{adresa_smjestaja}}, upisanom u "Listu nepokretnosti {{katastar}}"</p>
+        <p>i ovim potvrđujem da je navedeno lice stambeno obezbijeđeno (bez novčane nadoknade).</p>
+        <p>Ova izjava se koristi za dobijanje privremene dozvole za boravak i rad i u druge svrhe se ne može koristiti.</p>
+        <div class="potpis" style="margin-top:16mm;"><strong>DAVALAC IZJAVE</strong><div style="border-bottom:1px solid #000;width:55mm;height:14mm;"></div></div>{{@potpis}}
+        </div>
+    `,
+    bv_inspektor: `
+        <div class="obrazac" style="font-size:10.5pt;line-height:1.25;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10mm;"><div><div style="font-size:14pt;">{{naziv}}</div>{{adresa_firme}}<br>Tel: {{telefon_firme}}<br>PIB: {{pib}}<br>PDV: {{pdv}}</div>{{@logo}}</div>
+        <h2 style="margin-top:4mm;">IZJAVA</h2>
+        <p>Društvo sa ograničenom odgovornošću {{naziv}}, PIB: {{pib}}, sa sjedištem: {{adresa_firme}}, CRNA GORA, koje zastupa izvršni direktor {{direktor}}, JMBG: {{jmbg}}, ovom izjavom potvrđuje i izjavljuje sljedeće:</p>
+        <p>1. <strong>{{ime}} {{prezime}}</strong> rođen-a {{datum_rodenja}}<br>(ime i prezime) (datum i mjesto rođenja)</p>
+        <p>{{@drzavljanin}} <span class="veliko">{{drzavljanstvo}}</span>, nosilac putne isprave br. {{pasos}} izdate u {{mjesto_izdavanja}} dana {{datum_izdavanja}}, sa rokom važenja do {{datum_vazenja}} godine s prebivalištem/boravištem u <span class="veliko">{{drzavljanstvo}}</span>,</p>
+        <p>zanimanje <span class="veliko">{{zanimanje}}</span>, zaposlen u {{naziv}}, {{adresa_firme}}, CRNA GORA<br>(naziv i adresa poslodavca)</p>
+        <p>U posjetu {{naziv}}, {{adresa_firme}}, CRNA GORA u periodu od {{ugovor_od}},<br>1 (jedna) posjeta do {{ugovor_do}}, s tim (navesti broj posjeta: 1, 2 ili više puta)<br>što će ukupno trajanje boravka imenovanog/ih u Crnoj Gori biti {{trajanje_dani}} dana, u svrhu ZASNIVANJA RADNOG ODNOSA NA POSLOVIMA PREKO CIJELE GODINE</p>
+        <p>Za vrijeme trajanja radnog odnosa zaposlenom/oj će biti obezbijeđen smještaj u okviru smještajnog objekta na adresi {{adresa_smjestaja}}, upisana u listu nepokretnosti {{katastar}}</p>
+        <p>Poslodavac se obavezuje da će zaposlenom redovno isplaćivati zaradu najkasnije do petog dana u mjesecu za prethodni mjesec, uz uredan obračun i uplatu svih zakonom propisanih poreza i doprinosa. Neto zarada iznosi {{plata}},00 EUR mjesečno.</p>
+        <p>U slučaju da imenovani na bilo koji način prekrši uslove odobrenog privremenog boravka u Crnoj Gori, {{naziv}} preuzima obavezu snošenja svih troškova koji bi nastali po tom osnovu, kao i svih drugih zakonom propisanih obaveza.</p>
+        <p>U slučaju donošenja odluke o udaljenju ili protjerivanju imenovanog sa teritorije Crne Gore {{naziv}} snosiće sve troškove koji nastanu u vezi sa izvršenjem takve odluke, u skladu sa važećim propisima.</p>
+        <p>Imenovani neće podnositi zahtjev za odobrenje privremenog boravka u Crnoj Gori po osnovu spajanja porodice za članove svoje porodice.</p>
+        <p>Ja, {{direktor}}, izvršni direktor {{naziv}}, JMBG: {{jmbg}}, izjavljujem da sam upoznat sa kaznenim odredbama propisanim Zakonom o strancima i da su svi navodi iz ove izjave istiniti.</p>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:6mm;"><div>U {{mjesto_lok}}, {{datum}}.<br>(mjesto i datum)</div><div style="text-align:center;">{{direktor}}<br>Executive director<div style="border-bottom:1px solid #000;width:55mm;height:12mm;"></div></div></div>{{@potpis}}
+        </div>
+    `,
     confirmation: `
         <h2 style="margin-top:38mm;">CONFIRMATION LETTER</h2>
         <p style="margin-top:12mm;"><strong>To Whom it May Concern</strong></p>
@@ -476,7 +511,7 @@ const DOC_CSS = `
     .sablon .odg { font-weight: bold; text-transform: uppercase; margin-bottom: 5mm; }
 `;
 // Dokumenti koji se štampaju bez memoranduma firme
-const BEZ_MEMORANDUMA = ['ponuda', 'izjava_notar', 'sablon_d'];
+const BEZ_MEMORANDUMA = ['bv_smjestaj', 'bv_inspektor', 'ponuda', 'izjava_notar', 'sablon_d'];
 
 function drzavaOblici(d) {
     if (!d || /egy|egip/i.test(d)) return { en: 'Egypt', gen: 'Egipta', lok: 'Egiptu' };
@@ -824,6 +859,7 @@ function otvoriFolder(id) { aktivniFolder = id; renderMain(); }
 
 // ==================== OBJEKTI ====================
 function showNoviObjekt() {
+    slikeFirme = {}; prikaziPotpis();
     editingObjektId = null;
     document.getElementById('objektTitle').textContent = 'Novi objekat';
     ['Naziv','PIB','PDV','Adresa','Smjestaj','Telefon','Email','Direktor','JMBG','Mjesto','Kontakt','Katastar','Info','Banka','Stranci','Paste'].forEach(k => { document.getElementById('obj' + k).value = ''; });
@@ -848,6 +884,7 @@ function urediObjekt(id) {
     document.getElementById('objKatastar').value = o.katastar || '';
     document.getElementById('objInfo').value = o.info || '';
     document.getElementById('objBanka').value = o.banka || '';
+    slikeFirme = { potpis: o.potpis, pecat: o.pecat }; prikaziPotpis();
     document.getElementById('objStranci').value = o.stranci || '';
     document.getElementById('objLogoPreview').innerHTML = '';
     if (o.logo) document.getElementById('objLogoPreview').innerHTML = `<img src="${o.logo}" style="max-height:80px;">`;
@@ -858,7 +895,7 @@ async function sacuvajObjekt() {
     const naziv = document.getElementById('objNaziv').value.trim();
     if (!naziv) { toast('Unesite naziv firme', true); return; }
     const logo = document.getElementById('objLogoPreview').querySelector('img')?.src || null;
-    const podaci = { naziv, pib: document.getElementById('objPIB').value, pdv: document.getElementById('objPDV').value, adresa: document.getElementById('objAdresa').value, adresa_smjestaja: document.getElementById('objSmjestaj').value, telefon: document.getElementById('objTelefon').value, email: document.getElementById('objEmail').value, direktor: document.getElementById('objDirektor').value, jmbg: document.getElementById('objJMBG').value, mjesto: document.getElementById('objMjesto').value, kontakt: document.getElementById('objKontakt').value, katastar: document.getElementById('objKatastar').value, info: document.getElementById('objInfo').value, banka: document.getElementById('objBanka').value, stranci: document.getElementById('objStranci').value };
+    const podaci = { naziv, pib: document.getElementById('objPIB').value, pdv: document.getElementById('objPDV').value, adresa: document.getElementById('objAdresa').value, adresa_smjestaja: document.getElementById('objSmjestaj').value, telefon: document.getElementById('objTelefon').value, email: document.getElementById('objEmail').value, direktor: document.getElementById('objDirektor').value, jmbg: document.getElementById('objJMBG').value, mjesto: document.getElementById('objMjesto').value, kontakt: document.getElementById('objKontakt').value, katastar: document.getElementById('objKatastar').value, potpis: slikeFirme.potpis || '', pecat: slikeFirme.pecat || '', info: document.getElementById('objInfo').value, banka: document.getElementById('objBanka').value, stranci: document.getElementById('objStranci').value };
     if (editingObjektId) { const o = data.objekti.find(x => x.id === editingObjektId); Object.assign(o, podaci); if (logo) o.logo = logo; }
     else data.objekti.push({ id: 'o_' + Date.now(), ...podaci, logo, radnici: [] });
     const ok = await saveToCloud(); closeModal('objektModal'); renderMain(); if (ok) toast('✅ Objekat sačuvan');
@@ -1165,9 +1202,9 @@ async function obrisiRadnika(idx) {
 }
 
 // ==================== UREĐIVANJE DOKUMENATA ====================
-const POLJA_DOK = { 'Radnik': { ime: 'Ime', prezime: 'Prezime', datum_rodenja: 'Datum rođenja', pasos: 'Broj pasoša', adresa: 'Adresa', mjesto_izdavanja: 'Pasoš izdat od', datum_izdavanja: 'Datum izdavanja pasoša', datum_vazenja: 'Pasoš važi do', zanimanje: 'Zanimanje', zanimanje_en: 'Zanimanje (engleski)', radno_mjesto: 'Radno mjesto', ugovor_od: 'Ugovor od', ugovor_do: 'Ugovor do', plata: 'Plata', trajanje_dani: 'Trajanje (dana)', mjeseci: 'Trajanje (mjeseci)', drz_en: 'Država (engleski)', drz_gen: 'Državljanin ... (Egipta)', drz_lok: 'U državi ... (Egiptu)', '@iskustvo': 'Radno iskustvo (lista)', '@posrednik': 'Pasus o posredniku' },
+const POLJA_DOK = { 'Radnik': { ime: 'Ime', prezime: 'Prezime', datum_rodenja: 'Datum rođenja', pasos: 'Broj pasoša', adresa: 'Adresa', mjesto_izdavanja: 'Pasoš izdat od', datum_izdavanja: 'Datum izdavanja pasoša', datum_vazenja: 'Pasoš važi do', zanimanje: 'Zanimanje', zanimanje_en: 'Zanimanje (engleski)', radno_mjesto: 'Radno mjesto', ugovor_od: 'Ugovor od', ugovor_do: 'Ugovor do', plata: 'Plata', trajanje_dani: 'Trajanje (dana)', mjeseci: 'Trajanje (mjeseci)', drz_en: 'Država (engleski)', drz_gen: 'Državljanin ... (Egipta)', drz_lok: 'U državi ... (Egiptu)', '@iskustvo': 'Radno iskustvo (lista)', '@posrednik': 'Pasus o posredniku', drzavljanstvo: 'Državljanstvo' },
     'Firma': { naziv: 'Naziv firme', adresa_firme: 'Adresa firme', adresa_smjestaja: 'Adresa smještaja', pib: 'PIB', pdv: 'PDV', direktor: 'Direktor', jmbg: 'JMBG direktora', kontakt: 'Kontakt telefon', katastar: 'Katastar', info: 'Opis firme', stranci: 'Zaposleni stranci' },
-    'Dokument': { mjesto: 'Mjesto', mjesto_lok: 'U mjestu ... (Baru)', mjesto_gen: 'Iz mjesta ... (Bara)', datum: 'Datum' } };
+    'Dokument': { '@potpis': 'Potpis i pečat (ovdje)', '@logo': 'Logo firme', mjesto: 'Mjesto', mjesto_lok: 'U mjestu ... (Baru)', mjesto_gen: 'Iz mjesta ... (Bara)', datum: 'Datum' } };
 function listaDokumenata(f) { return data.sabloni?.lista?.[f] || TIPOVI_DOK[f] || []; }
 function tekstSablona(id) { return data.sabloni?.tekst?.[id] ?? DOC_BACKGROUNDS[id] ?? ''; }
 function imaMemorandum(id) { return data.sabloni?.memo?.[id] ?? !BEZ_MEMORANDUMA.includes(id); }
@@ -1262,6 +1299,7 @@ function generisiDokumente(idx) {
     html += `<input type="date" id="genDatum" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}"></div>`;
     html += '<div class="form-group"><label>Mjesto:</label>';
     html += `<input type="text" id="genMjesto" value="${esc(o.mjesto || 'Budva')}"></div></div>`;
+    if (o.potpis || o.pecat) html += '<label style="display:block;margin:10px 0;"><input type="checkbox" id="genPotpis"> Direktor je odobrio: stavi njegov potpis i pečat</label>';
     html += '<div style="margin:10px 0;"><button onclick="stiklirajSve()" class="btn btn-secondary btn-sm">✅ Štikliraj sve</button> <button onclick="odstiklirajSve()" class="btn btn-secondary btn-sm">⬜ Odštikliraj sve</button></div>';
     html += '<h3 style="margin-top:15px;font-size:16px;">Odaberi dokumente:</h3><div style="background:#f8f9fa;padding:15px;border-radius:6px;">';
     tipovi.forEach(t => {
@@ -1283,6 +1321,7 @@ async function generisiOdabrane(idx) {
     if (odabrani.length === 0) { toast('Odaberi barem jedan', true); return; }
     const dodatna = pitajDodatna(odabrani.filter(t => t !== 'viza_obrazac'));
     if (!dodatna) return;
+    dodatna._potpis = !!document.getElementById('genPotpis')?.checked;
     if (!r.dokumenti) r.dokumenti = {};
     if (!r.dokumenti[aktivniFolder]) r.dokumenti[aktivniFolder] = {};
     odabrani.forEach(tip => { r.dokumenti[aktivniFolder][tip] = { datum, mjesto, kreirano: new Date().toISOString() }; });
@@ -1368,6 +1407,21 @@ function openPreviewNewTab() {
 }
 
 // ==================== GENERISANJE HTML DOKUMENTA ====================
+let slikeFirme = {};
+function prikaziPotpis() { ['potpis', 'pecat'].forEach(k => document.getElementById('obj' + k + 'Preview').innerHTML = slikeFirme[k] ? `<img src="${esc(slikeFirme[k])}" alt="${k}" style="max-height:80px;border:1px dashed #ccc;">` : ''); }
+// Bijela pozadina sa fotografije postaje providna (PNG)
+async function ucitajPotpis(event, koji) {
+    const file = event.target.files[0]; if (!file) return;
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 500 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+    let papir = 0; for (let i = 0; i < p.length; i += 4) papir = Math.max(papir, (p[i] + p[i+1] + p[i+2]) / 3);
+    for (let i = 0; i < p.length; i += 4) { const svjetlo = (p[i] + p[i+1] + p[i+2]) / 3; p[i+3] = Math.max(0, Math.min(255, (papir * 0.8 - svjetlo) * 6)); }
+    g.putImageData(d, 0, 0);
+    slikeFirme[koji] = c.toDataURL('image/png'); prikaziPotpis();
+}
 function formatDatum(d) { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}.${m[2]}.${m[1]}.` : (d || ''); }
 function generisiHTMLDokumenta(o, r, tip, datum, mjesto, dodatna = {}) {
     const drz = drzavaOblici(r.drzavljanstvo);
@@ -1386,7 +1440,7 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto, dodatna = {}) {
         naziv: o.naziv, adresa_firme: o.adresa, adresa_smjestaja: o.adresa_smjestaja || o.adresa,
         pib: o.pib, pdv: o.pdv, direktor: o.direktor, jmbg: o.jmbg, kontakt: o.kontakt || o.telefon,
         telefon_direktora: o.kontakt || o.telefon, katastar: o.katastar, info: o.info,
-        stranci: o.stranci,
+        stranci: o.stranci, drzavljanstvo: r.drzavljanstvo, telefon_firme: o.telefon,
         mjesto, mjesto_gen: gradOblik(o.mjesto || mjesto, 0), mjesto_lok: gradOblik(mjesto, 1),
         datum: datumTekst, datum_bez_tacke: datumTekst,
         kontakt_put: posrednik ? `PUTEM ${r.posrednik_rodbina === 'Da' ? 'RODJAKA ' : ''}${posrednik}` : '',
@@ -1394,11 +1448,17 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto, dodatna = {}) {
         porodica: r.porodica || `NE (imenovani će biti u Crnoj Gori za ljetnju sezonu ${godina})`
     };
     const poslovi = String(r.iskustvo || '').split(/\n|\|/).map(x => x.trim()).filter(Boolean);
+    const slika = (u, stil) => /^data:image\//.test(u || '') ? `<img src="${u}" alt="" style="${stil}">` : '';
+    const potpis = dodatna._potpis && tip !== 'izjava_notar' ? `<div style="display:flex;justify-content:flex-end;align-items:center;margin-top:-16mm;pointer-events:none;">${slika(o.pecat, 'max-width:38mm;max-height:38mm;margin-right:-10mm;')}${slika(o.potpis, 'max-width:50mm;max-height:22mm;margin-right:4mm;')}</div>` : '';
     const blokovi = {
+        potpis, logo: slika(o.logo, 'max-height:26mm;max-width:55mm;'),
+        drzavljanin: r.pol === 'Ž' ? 'Državljanka' : 'Državljanin',
         iskustvo: poslovi.length ? `<p>Imenovani posjeduje značajno radno iskustvo u ${esc(drz.lok)}, i to:</p><ul>${poslovi.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '',
         posrednik: posrednik ? `<p>Do gospodina <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>, došli smo putem gospodina ${esc(posrednik)}.${r.posrednik_rodbina === 'Da' ? ` Gospodin <strong>${esc(r.posrednik_ime)}</strong> je u srodstvu sa gospodinom <strong>${esc(r.ime)} ${esc(r.prezime)}</strong>.` : ''}</p>` : ''
     };
-    const filled = tekstSablona(tip)
+    let sablon = tekstSablona(tip);
+    if (potpis && !sablon.includes('{{@potpis}}')) sablon += '{{@potpis}}';
+    const filled = sablon
         .replace(/\{\{(\?[^{}<>]+)\}\}/g, (m, k) => esc(dodatna[k]))
         .replace(/\{\{@(\w+)\}\}/g, (m, k) => blokovi[k] || '')
         .replace(/\{\{(\w+)\}\}/g, (m, k) => esc(values[k]));
