@@ -375,8 +375,8 @@ const DOC_BACKGROUNDS = {
         <div class="potpis" style="margin-top:32mm;">{{direktor}}<br><br>director</div>
     `,
     invitation_legal: `
-        <div class="obrazac">
-        <div style="text-align:right;font-weight:bold;font-size:9pt;margin-top:8mm;">INVITATION LETTER OF A LEGAL ENTITY</div>
+        <div class="obrazac pravno">
+        <div style="text-align:right;font-weight:bold;font-size:8.5pt;margin-top:2mm;">INVITATION LETTER OF A LEGAL ENTITY</div>
         <h3 style="text-decoration:underline;">INVITATION LETTER</h3>
         <p><strong class="veliko">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(name and headquarters of the legal entity - company)</p>
         <p><strong>PIB {{pib}}</strong> represented by <strong>{{direktor}}</strong><br>(tax identification number) (name and surname of the person authorized for representation)</p>
@@ -509,6 +509,8 @@ const DOC_CSS = `
     .potpis { margin-left: auto; width: max-content; text-align: right; }
     .obrazac { font-family: Calibri, Carlito, Arial, sans-serif; font-size: 10pt; line-height: 1.25; }
     .obrazac p { margin-bottom: 2.6mm; }
+    .obrazac.pravno { font-size: 9pt; line-height: 1.17; }
+    .obrazac.pravno p { margin-bottom: 1.6mm; }
     .ponuda { font-size: 11pt; line-height: 1.25; }
     .ponuda p { margin-bottom: 2mm; }
     .sablon { text-align: center; }
@@ -1363,6 +1365,35 @@ async function generisiOdabrane(idx) {
 }
 
 // ==================== PREVIEW ====================
+// Pregled ima širinu A4 strane (kao štampa), a potpis i pečat se prevlače prstom ili mišem
+function namjestiPregled() {
+    const f = document.getElementById('previewFrame'), d = f.contentDocument;
+    if (!f.hasAttribute('srcdoc') || !d || !d.body) return;
+    const z = Math.min(1, (f.clientWidth - 20) / 675) || 1;
+    const st = d.createElement('style'); st.textContent = `@media screen { body { width:174mm; zoom:${z}; } }`; d.head.appendChild(st);
+    const slike = [...d.querySelectorAll('img[data-sl]')];
+    if (slike.length) toast('Prevucite potpis i pečat na mjesto. Pozicija se pamti za taj dokument.');
+    slike.forEach(img => img.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); img.setPointerCapture(e.pointerId);
+        const x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(img.style.left) || 0, t0 = parseFloat(img.style.top) || 0;
+        const mm = 25.4 / 96 / z;
+        let dx = 0, dy = 0;
+        img.onpointermove = (ev) => { dx = (ev.clientX - x0) * mm; dy = (ev.clientY - y0) * mm; img.style.left = (l0 + dx) + 'mm'; img.style.top = (t0 + dy) + 'mm'; };
+        img.onpointerup = img.onpointercancel = () => {
+            img.onpointermove = img.onpointerup = img.onpointercancel = null;
+            if (!dx && !dy) return;
+            const kljuc = img.dataset.doc + '|' + img.dataset.sl, q = data.poz?.[kljuc] || [0, 0];
+            data.poz = { ...data.poz, [kljuc]: [Math.round((q[0] + dx) * 10) / 10, Math.round((q[1] + dy) * 10) / 10] };
+            saveToCloud().then(ok => { if (ok) toast('✅ Pozicija sačuvana'); });
+        };
+    }));
+}
+document.getElementById('previewFrame').addEventListener('load', namjestiPregled);
+// HTML onako kako sada izgleda u pregledu (sa pomjerenim potpisom i pečatom)
+function aktuelniHtml() {
+    const f = document.getElementById('previewFrame');
+    return f.hasAttribute('srcdoc') ? '<!DOCTYPE html>' + f.contentDocument.documentElement.outerHTML : '';
+}
 function otvoriPreviewHTML(html, fileName) {
     previewIsPDF = false;
     if (previewBlobUrl) { URL.revokeObjectURL(previewBlobUrl); previewBlobUrl = null; }
@@ -1399,7 +1430,7 @@ function downloadPreview() {
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         return;
     }
-    const html = document.getElementById('previewFrame').srcdoc || '';
+    const html = aktuelniHtml();
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = previewFileName;
@@ -1409,7 +1440,7 @@ function downloadPreview() {
 function openPreviewNewTab() {
     if (previewIsPDF && previewBlobUrl) { window.open(previewBlobUrl, '_blank'); return; }
     const win = window.open('', '_blank');
-    if (win) { win.document.write(document.getElementById('previewFrame').srcdoc); win.document.close(); }
+    if (win) { win.document.write(aktuelniHtml()); win.document.close(); }
     else toast('⚠️ Browser je blokirao novi tab.', true);
 }
 
@@ -1455,8 +1486,10 @@ function generisiHTMLDokumenta(o, r, tip, datum, mjesto, dodatna = {}) {
         porodica: r.porodica || `NE (imenovani će biti u Crnoj Gori za ljetnju sezonu ${godina})`
     };
     const poslovi = String(r.iskustvo || '').split(/\n|\|/).map(x => x.trim()).filter(Boolean);
-    const slika = (u, stil) => /^data:image\//.test(u || '') ? `<img src="${u}" alt="" style="${stil}">` : '';
-    const potpis = dodatna._potpis && tip !== 'izjava_notar' ? `<div style="display:flex;justify-content:flex-end;align-items:center;margin-top:-16mm;pointer-events:none;">${slika(o.pecat, `max-width:38mm;max-height:38mm;margin-right:-10mm;position:relative;left:${-(Number(o.pecat_lijevo) || 0)}mm;top:${-(Number(o.pecat_gore) || 0)}mm;`)}${slika(o.potpis, 'max-width:50mm;max-height:22mm;margin-right:4mm;')}</div>` : '';
+    const slika = (u, stil, sl) => /^data:image\//.test(u || '') ? `<img src="${u}" alt="" draggable="false"${sl ? ` data-sl="${sl}" data-doc="${esc(tip)}"` : ''} style="${stil}">` : '';
+    const poz = (sl, x = 0, y = 0) => { const q = data.poz?.[tip + '|' + sl] || [0, 0]; return `position:relative;pointer-events:auto;touch-action:none;cursor:move;left:${q[0] - x}mm;top:${q[1] - y}mm;`; };
+    // Visina 0: pri štampi potpis i pečat ne mogu da naprave novu stranu
+    const potpis = dodatna._potpis && tip !== 'izjava_notar' ? `<div style="position:relative;height:0;"><div style="position:absolute;right:0;top:-18mm;height:28mm;display:flex;align-items:center;pointer-events:none;">${slika(o.pecat, `max-width:38mm;max-height:38mm;margin-right:-10mm;${poz('pecat', Number(o.pecat_lijevo) || 0, Number(o.pecat_gore) || 0)}`, 'pecat')}${slika(o.potpis, `max-width:50mm;max-height:22mm;margin-right:4mm;${poz('potpis')}`, 'potpis')}</div></div>` : '';
     const blokovi = {
         potpis, logo: slika(o.logo, 'max-height:26mm;max-width:55mm;'),
         drzavljanin: r.pol === 'Ž' ? 'Državljanka' : 'Državljanin',
