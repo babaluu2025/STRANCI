@@ -85,6 +85,8 @@
     <div class="header">
         <h1>📄 Dokumenti</h1>
         <div class="header-actions">
+            <button onclick="napraviKopiju()" class="btn btn-secondary">💾 Kopija</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">♻️ Vrati kopiju<input type="file" accept=".json" onchange="vratiKopiju(event)" style="display:none;"></label>
             <button onclick="otvoriSablone()" class="btn btn-info">📝 Uredi dokumente</button>
             <button onclick="openVizaEditor()" class="btn btn-purple">⚙️ Uredi vizu</button>
             <button onclick="showNoviObjekt()" class="btn btn-success">+ Novi objekat</button>
@@ -1296,6 +1298,25 @@ function pitajDodatna(tipovi) {
         odgovori[m[1]] = v;
     }
     return odgovori;
+}
+
+// ==================== SIGURNOSNA KOPIJA ====================
+function napraviKopiju() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    a.download = `kopija_dokumenti_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function vratiKopiju(event) {
+    const file = event.target.files[0]; if (!file) return;
+    event.target.value = '';
+    let k;
+    try { k = JSON.parse(await file.text()); } catch(e) {}
+    if (!k || !Array.isArray(k.objekti)) { toast('Ovo nije fajl sigurnosne kopije', true); return; }
+    if (!confirm(`Kopija ima ${k.objekti.length} objekata, a sada ih je ${data.objekti.length}.\n\nSVI sadašnji podaci biće zamijenjeni. Nastaviti?`)) return;
+    data = { ...k, rev: data.rev || 0 };
+    const ok = await saveToCloud(); renderMain(); if (ok) toast('✅ Kopija vraćena');
 }
 
 // ==================== GENERISANJE ====================
