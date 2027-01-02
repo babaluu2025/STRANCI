@@ -399,9 +399,9 @@ const DOC_BACKGROUNDS = {
     `,
     pozivno: `
         <div class="obrazac">
-        <div style="display:flex;justify-content:flex-end;gap:14mm;align-items:baseline;margin-top:8mm;"><strong style="letter-spacing:4px;font-size:12pt;">POZIVNO PISMO</strong><span style="font-size:8pt;">POZIVNO PISMO PRAVNOG LICA</span></div>
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;margin-top:12mm;"><span></span><strong style="letter-spacing:4px;font-size:12pt;">POZIVNO PISMO</strong><span style="font-size:8pt;text-align:right;">POZIVNO PISMO PRAVNOG LICA</span></div>
         <p style="text-align:center;margin-top:3mm;"><strong class="veliko" style="font-size:11pt;">{{naziv}}, {{adresa_firme}}, MONTENEGRO</strong><br>(naziv i sjedište pravnog lica - društva)</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;"><div>PIB <strong>{{pib}}</strong><br>(poresko identifikacioni broj)</div><div>koju zastupa <strong>{{direktor}}</strong><br>[Ime i prezime ovlašćenog lica],</div></div>
+        <div style="display:grid;grid-template-columns:45% 55%;margin-top:2mm;"><div style="padding-left:10mm;">PIB <strong>{{pib}}</strong><br>(poresko identifikacioni broj)</div><div>koju zastupa <strong>{{direktor}}</strong><br>[Ime i prezime ovlašćenog lica],</div></div>
         <p style="margin-top:3mm;">JMBG: <strong>{{jmbg}}</strong> &nbsp;&nbsp;&nbsp;&nbsp; ovim poziva:<br>(jedinstveni matični broj)</p>
         <div style="display:flex;justify-content:space-between;margin-top:3mm;"><strong>1. {{ime}} {{prezime}}</strong><span>rođen <strong>{{datum_rodenja}}</strong>,</span></div>
         <p>(ime i prezime) (datum i mjesto rođenja)</p>
